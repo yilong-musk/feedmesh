@@ -1,6 +1,6 @@
 # Supported platforms
 
-**15 platforms and 21 content types** are currently wired up. Each platform below lists the content it supports and the matching endpoints; adding a platform only takes one provider — see the end of this page.
+**16 platforms and 22 content types** are currently wired up. Each platform below lists the content it supports and the matching endpoints; adding a platform only takes one provider — see the end of this page.
 
 | Platform | Content | RSS | JSON |
 |---|---|---|---|
@@ -25,6 +25,7 @@
 | <img src="assets/apple.png" width="20" height="20" align="absmiddle" alt="Apple Podcasts"> **Apple Podcasts** | Top shows | `/rss/apple/top` | `/api/v1/apple?chart=top&country=` |
 | <img src="assets/xiaoyuzhou.png" width="20" height="20" align="absmiddle" alt="Xiaoyuzhou"> **Xiaoyuzhou** | Show episodes | `/rss/xiaoyuzhou/{id}` | `/api/v1/xiaoyuzhou?id=` |
 | <img src="assets/trumpstruth.png" width="20" height="20" align="absmiddle" alt="Trump's Truth"> **Trump's Truth** | Latest posts | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
+| <img src="assets/threads.png" width="20" height="20" align="absmiddle" alt="Threads"> **Threads** | User posts | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -441,6 +442,24 @@ Official archive <https://www.trumpstruth.org> · Data source: the archive's pub
 - Parameters: `limit` 1–100, `refresh=1`.
 - Cache: fresh for 10 minutes; the last good list is kept for six hours.
 - A challenge page, a non-200 answer, or a document that is not RSS returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED`.
+
+---
+
+## <img src="assets/threads.png" width="28" height="28" align="absmiddle" alt="Threads"> Threads
+
+Official site <https://www.threads.com> · Data source: the public profile page. No account, no API key and no browser. Threads does not publish RSS; the posts are JSON embedded in the HTML when the request looks like a document navigation.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| User posts | `/rss/threads/{user}`, `/rss/threads/{user}.xml` | `/api/v1/threads?user=` | 10 | 20 | 10 minutes |
+
+- `{user}` is a handle, `@handle`, or a `threads.com` / `threads.net` profile URL. Post URLs are not a user.
+- The page embeds only the recent posts and does not page. A larger `limit` cannot reach older ones; the maximum is 20.
+- `link` / `guid` is `https://www.threads.com/@user/post/<code>`. Photos go in `images` (the widest candidate). A video, when the page includes a direct URL, is an `enclosure`. `extra.likes` is the count on the page.
+- A quoted post's text is appended to the item text. Replies are not a separate feed.
+- Parameters: `limit` 1–20, `refresh=1`.
+- Cache: fresh for 10 minutes; the last good list is kept for six hours. One profile is one cache entry, so a smaller `limit` is a slice of that entry.
+- A profile that redirects to the login page returns `USER_NOT_FOUND` (404). A malformed handle returns `BAD_REQUEST` (400). A document with no embedded posts returns `UPSTREAM_UNAVAILABLE` (504), not an empty feed. `429` returns `RATE_LIMITED`.
 
 ---
 

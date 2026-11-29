@@ -105,6 +105,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/xiaoyuzhou/{id}", s.getOnly(s.handleXiaoyuzhou))
 	mux.HandleFunc("/rss/trumpstruth", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/trumpstruth.xml", s.getOnly(s.handleTrumpTruth))
+	mux.HandleFunc("/rss/threads/{user}", s.getOnly(s.handleThreads))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -140,6 +141,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/apple", s.getOnly(s.handleAPIApple))
 	mux.HandleFunc("/api/v1/xiaoyuzhou", s.getOnly(s.handleAPIXiaoyuzhou))
 	mux.HandleFunc("/api/v1/trumpstruth", s.getOnly(s.handleAPITrumpTruth))
+	mux.HandleFunc("/api/v1/threads", s.getOnly(s.handleAPIThreads))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -863,6 +865,30 @@ func (s *Server) handleAPITrumpTruth(w http.ResponseWriter, r *http.Request) {
 	refresh := refreshParam(r)
 	f, err := s.cfg.Service.GetTrumpTruth(r.Context(), limit, refresh)
 	s.serveJSON(w, "trumpstruth", f, err, nil)
+}
+
+// -------------------------------------------------------------------- Threads
+
+// handleThreads renders one public Threads profile as RSS.
+func (s *Server) handleThreads(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSuffix(r.PathValue("user"), ".xml")
+	limit := limitParam(r, feed.DefaultThreadsLimit, feed.MaxThreadsLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetThreads(r.Context(), user, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.ThreadsTTL().Seconds()))
+}
+
+// handleAPIThreads returns the same profile in the unified JSON envelope.
+func (s *Server) handleAPIThreads(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSpace(r.URL.Query().Get("user"))
+	limit := limitParam(r, feed.DefaultThreadsLimit, feed.MaxThreadsLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetThreads(r.Context(), user, limit, refresh)
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"user": f.UID}
+	}
+	s.serveJSON(w, "threads", f, err, meta)
 }
 
 // ------------------------------------------------------------------- Pinterest

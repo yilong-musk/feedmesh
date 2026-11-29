@@ -39,6 +39,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/smzdm"
 	"github.com/yilong-musk/feedmesh/internal/sspai"
 	"github.com/yilong-musk/feedmesh/internal/telegram"
+	"github.com/yilong-musk/feedmesh/internal/threads"
 	"github.com/yilong-musk/feedmesh/internal/tiktok"
 	"github.com/yilong-musk/feedmesh/internal/trumpstruth"
 	"github.com/yilong-musk/feedmesh/internal/v2ex"
@@ -68,6 +69,7 @@ const (
 	defaultAppleTimeout      = 20 * time.Second
 	defaultXiaoyuzhouTimeout = 15 * time.Second
 	defaultTrumpTruthTimeout = 15 * time.Second
+	defaultThreadsTimeout    = 20 * time.Second
 	breakerCooloff           = 10 * time.Minute
 )
 
@@ -422,7 +424,8 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	ap := apple.New(apple.Config{Timeout: to.Apple})
 	xy := xiaoyuzhou.New(xiaoyuzhou.Config{Timeout: to.Xiaoyuzhou})
 	tt := trumpstruth.New(trumpstruth.Config{Timeout: to.TrumpTruth})
-	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt}, c, logger, feed.DefaultTTLs())
+	th := threads.New(threads.Config{Timeout: to.Threads})
+	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th}, c, logger, feed.DefaultTTLs())
 	return svc, c, client, breaker, nil
 }
 
@@ -472,12 +475,13 @@ func providerTimeouts(o *options) providerTimeoutSet {
 		Apple:      pick(defaultAppleTimeout, 0, 0),
 		Xiaoyuzhou: pick(defaultXiaoyuzhouTimeout, 0, 0),
 		TrumpTruth: pick(defaultTrumpTruthTimeout, 0, 0),
+		Threads:    pick(defaultThreadsTimeout, 0, 0),
 	}
 }
 
 // providerTimeoutSet is the resolved request timeout of every provider.
 type providerTimeoutSet struct {
-	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth time.Duration
+	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads time.Duration
 }
 
 func exitCodeFor(code string) int {
