@@ -274,6 +274,20 @@ curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=10'
 - `link`/`guid` is `https://www.trumpstruth.org/statuses/<id>`. `extra.post_type` is the archive label, `extra.removed` is true for a post the archive still lists after deletion, and `extra.original_url` is the `truthsocial.com` permalink when the archive published one.
 - A challenge page or a non-RSS document returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED`.
 
+### `GET /rss/threads/{user}`
+
+One public Threads profile. No account or API key. The official Graph API is not used.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=10'
+```
+
+- `{user}` is a handle, `@handle`, or a profile URL on `threads.com` or `threads.net`.
+- 10 items by default and at most 20. The profile page embeds only the recent posts and does not page.
+- Cached for 10 minutes, `Cache-Control: max-age=600`; the last good list is kept for six hours.
+- `link`/`guid` is `https://www.threads.com/@<user>/post/<code>`. Photos are in `images`. A direct video URL is an `enclosure`. `extra.likes` is the count embedded in the page.
+- A login redirect returns `USER_NOT_FOUND` (404). A malformed handle returns `BAD_REQUEST` (400). A page with no embedded posts returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED`.
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.
@@ -432,6 +446,7 @@ Every `/api/v1/*` feed endpoint (except the two downloader-specific `/timeline` 
 | `GET /api/v1/apple?chart=top&country=<cc>&limit=N` | `apple` | `{"chart","country"}` | — |
 | `GET /api/v1/xiaoyuzhou?id=<id>&limit=N` | `xiaoyuzhou` | `{"id"}` | `video: {"url","mime","duration_ms"}`; `extra: {"duration","views"}` |
 | `GET /api/v1/trumpstruth?limit=N` | `trumpstruth` | — | `extra: {"post_type","removed","original_url"}` |
+| `GET /api/v1/threads?user=<user>&limit=N` | `threads` | `{"user"}` | `extra: {"likes"}` |
 | `GET /api/v1/pinterest?user=<user>&board=<board>&limit=N` | `pinterest` | `{"user","board"?}` | — |
 | `GET /api/v1/polymarket?feed=new\|hot\|event\|user` | `polymarket` | `{"feed","tag"?,"slug"?,"address"?}` | `extra: {"volume_24h","liquidity","ends_at"}` (omitted on wallet `user` activity) |
 | `GET /api/v1/linuxdo?feed=<kind>&limit=N` | `linuxdo` | `{"feed"}` | `extra: {"category","pinned","closed","archived"}` |
@@ -541,6 +556,7 @@ A single envelope, the matching HTTP status code, and the `X-Feedmesh-Code` head
 | Apple Podcasts chart | `apple:chart:<country>` | 30 minutes (last good kept for 6 hours) |
 | Xiaoyuzhou show | `xiaoyuzhou:show:<id>` | 30 minutes (last good kept for 6 hours) |
 | Trump's Truth | `trumpstruth:latest` | 10 minutes (last good kept for 6 hours) |
+| Threads profile | `threads:user:<user>` | 10 minutes (last good kept for 6 hours) |
 | LINUX DO feed | `linuxdo:feed:<kind>:<params>` | 15 minutes (last good kept for 24 hours) |
 | Pinterest profile / board | `pinterest:user:<user>` / `pinterest:board:<user>/<board>` | 10 minutes (last good kept for 6 hours) |
 | Polymarket event list | `polymarket:events:<order>:<tag>` | 10 minutes (last good kept for 6 hours) |

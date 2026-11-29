@@ -97,6 +97,7 @@ internal/reddit/    Reddit subreddit Atom listing + global rate-limited read slo
 internal/apple/     Apple Podcasts: iTunes Lookup, publisher RSS, top-shows chart
 internal/xiaoyuzhou/ Xiaoyuzhou show page: newest episodes from the public HTML document
 internal/trumpstruth/ Trump's Truth archive: public RSS of one Truth Social account
+internal/threads/   Threads profile page: posts embedded in the public HTML document
 internal/feed/      unified model, RSS rendering, cache orchestration
 internal/cache/     key-per-file cache, TTL, atomic writes
 internal/httpapi/   HTTP routing and error envelope

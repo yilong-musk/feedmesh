@@ -123,6 +123,7 @@ type Clients struct {
 	Apple      AppleCatalog
 	Xiaoyuzhou XiaoyuzhouCatalog
 	TrumpTruth TrumpTruthFeed
+	Threads    ThreadsProfile
 }
 
 type Service struct {
