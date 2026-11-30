@@ -1,16 +1,9 @@
 // Package tiktok reads a TikTok creator's public timeline.
 //
-// TikTok serves profile pages behind a Slardar WAF challenge: the first
-// response is a ~1.4 KB "Please wait..." document that carries a small
-// proof-of-work puzzle. Solving it is pure SHA-256 arithmetic — find the
-// integer whose digest equals a target — so the standard library can do it
-// without a browser or a JavaScript engine. The resulting challenge cookie
-// unlocks the normal profile HTML, whose __UNIVERSAL_DATA_FOR_REHYDRATION__
-// payload identifies the account, and the public JSON endpoint
-// /api/creator/item_list/ then returns the videos.
-//
-// The package deliberately holds no third-party modules: the challenge solver,
-// cookie handling and JSON parsing all use the standard library.
+// Profile pages sit behind a Slardar WAF challenge whose proof-of-work is plain
+// SHA-256, so the client solves it in-process, keeps the cookie, and then reads
+// the account identity from __UNIVERSAL_DATA_FOR_REHYDRATION__ and the videos
+// from /api/creator/item_list/. No browser and no third-party module.
 package tiktok
 
 import (
@@ -29,7 +22,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/yilong-musk/feedmesh/internal/logx"
 	"github.com/yilong-musk/feedmesh/internal/upstream"
 )
 
@@ -85,8 +77,6 @@ type Config struct {
 	BaseURL string
 	// Timeout bounds one whole Timeline call.
 	Timeout time.Duration
-	// Log reports lifecycle events; nil is silent.
-	Log *logx.Logger
 }
 
 // Client reads public TikTok timelines. It is safe for concurrent use; calls
@@ -124,12 +114,6 @@ func (c *Client) Budget() time.Duration { return c.cfg.Timeout }
 // Close releases resources. The client holds none beyond the idle HTTP
 // transport, so this exists for symmetry with other providers.
 func (c *Client) Close() { c.http.CloseIdleConnections() }
-
-func (c *Client) logf(msg string, kv ...any) {
-	if c.cfg.Log != nil {
-		c.cfg.Log.Info(msg, kv...)
-	}
-}
 
 // Item is one video in a creator timeline.
 type Item struct {

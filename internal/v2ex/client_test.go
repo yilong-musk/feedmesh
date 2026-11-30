@@ -2,10 +2,10 @@ package v2ex_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -133,7 +133,7 @@ func TestHotRejectsCloudflareChallenge(t *testing.T) {
 
 	c := v2ex.New(v2ex.Config{BaseURL: srv.URL, Timeout: 2 * time.Second})
 	_, err := c.Hot(context.Background(), 10)
-	if err == nil || !strings.Contains(err.Error(), "Cloudflare") {
+	if !errors.Is(err, v2ex.ErrCloudflareChallenge) {
 		t.Fatalf("err = %v, want a Cloudflare challenge error", err)
 	}
 }

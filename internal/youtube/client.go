@@ -1,26 +1,11 @@
 // Package youtube reads YouTube's official per-channel upload feed.
 //
-// Every public channel exposes its latest uploads as Atom at
-//
-//	https://www.youtube.com/feeds/videos.xml?channel_id=UC...
-//
-// with no credentials, no API key and no request signature. One feed carries
-// 15 entries and cannot be paginated, so a channel that publishes more than
-// that between two polls will drop items; readers that want completeness need
-// a shorter interval, not a wider page.
-//
-// The endpoint is not always available: it answers 404 or 500 for short
-// windows even for channels that exist (reported by RSS-Bridge, newsboat and
-// Google's developer forum). A single 404 therefore does not mean "channel
-// gone", so the client retries before it reports a failure. When the feed
-// keeps failing, the client reads the same list from the web client's browse
-// endpoint (InnerTube) instead of returning nothing: that reply carries about
-// 30 entries but only relative timestamps ("5 days ago"), so the Atom feed
-// stays the primary source and the fallback exists to survive outage windows.
-//
-// The feed only accepts a channel id. Handles (@name) and channel URLs are
-// resolved once against the public channel page; callers are expected to cache
-// that mapping.
+// The Atom endpoint needs no credentials or signature, carries 15 entries and
+// cannot be paginated. It also answers 404/500 for short windows on channels
+// that exist, so a failure is retried and then served from the web client's
+// browse endpoint (InnerTube: about 30 entries, relative timestamps only). The
+// endpoint takes a channel id; handles and URLs are resolved once against the
+// channel page and callers cache that mapping.
 package youtube
 
 import (

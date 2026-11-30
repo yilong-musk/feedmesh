@@ -51,7 +51,7 @@
 - **완전한 RSS**: 본문 HTML, 이미지(실제 크기와 지연 로딩), 리포스트 인용, 링크 카드, 장문 전문. `content:encoded`와 Media RSS를 같은 문서에 넣고, Weibo 동영상에는 `enclosure`를 붙입니다.
 - **업스트림에 부드럽게**: 디스크 캐시, `limit`을 고려한 확장(작은 요청이 더 넓은 캐시를 자르지 않음), single-flight. Weibo 동시성은 항상 1입니다. 418/403이면 cookie를 새로 고치고, 실패가 계속되면 10분 차단기를 엽니다.
 - **두 가지 보기**: 리더용 RSS, 스크립트와 agent용 JSON(응답마다 JSON 한 줄).
-- **단일 바이너리**: 정적 링크(CGO 끔), 약 8.3 MB, 상주 메모리 약 11 MB.
+- **단일 바이너리**: 정적 링크(CGO 끔), 약 9.3 MB(stripped), 상주 메모리는 약 13 MB, 업스트림을 한 번 읽으면 약 17 MB.
 
 ## 설치
 
@@ -84,7 +84,7 @@ docker run -d --name feedmesh -p 127.0.0.1:3000:3000 \
 
 ## 빠른 시작
 
-Go 1.27 이상이 필요합니다.
+Go 1.27.3 이상이 필요합니다(정적 분석에는 패치된 1.27 툴체인이 필요합니다).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

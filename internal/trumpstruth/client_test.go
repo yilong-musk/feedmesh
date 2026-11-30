@@ -2,6 +2,7 @@ package trumpstruth
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -79,7 +80,7 @@ func TestLatestRejectsHTML(t *testing.T) {
 	defer srv.Close()
 	c := New(Config{BaseURL: srv.URL, Timeout: 2 * time.Second})
 	_, err := c.Latest(context.Background(), 5)
-	if err == nil || !strings.Contains(err.Error(), "HTML") {
+	if !errors.Is(err, ErrUnexpectedPage) {
 		t.Fatalf("err = %v", err)
 	}
 }

@@ -134,7 +134,7 @@ curl -s 'http://127.0.0.1:3000/rss/smzdm/fenlei/tixuhuli.xml'
 - A failed read (HTTP error, transport error, or a large page with no cards) costs one upstream request and spends the rest of the hour: further calls in the window return `UPSTREAM_UNAVAILABLE` (504) with the retry time in the message instead of reading the page again. The marker is one budget window, not a cooldown.
 - A challenge answer (HTTP 202, `TCaptcha`, or an empty shell under 20 KB with no cards) is reported as `UPSTREAM_BLOCKED` (502), and the slug is skipped for six hours (`BREAKER_OPEN`, 503). Nothing is retried, and no WAF challenge is ever solved.
 - Category slugs must be 2–32 lowercase letters or digits, and the three paths that `robots.txt` disallows (`3cjiadian`, `jujiashenghuo`, `shishangyundong`) are refused with `BAD_REQUEST`.
-- A cold read takes tens of seconds (the page is 600–720 KB): expect 8–50 s for the first request after the cache expires, then milliseconds.
+- A cold read takes tens of seconds (the page is 600–720 KB): expect 8 s when warm and up to 51 s under load for the first request after the cache expires, then milliseconds.
 
 ### `GET /rss/x/{handle}`
 

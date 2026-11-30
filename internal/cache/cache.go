@@ -132,14 +132,11 @@ func (c *Cache) readEntry(key string) (Entry, bool) {
 }
 
 // readStored loads the entry for key without checking expiry. raw is the exact
-// file contents, so a caller can remove the file only when it still matches.
-// Corrupt JSON is reported as a miss with ok=false; raw is still returned so
-// callers can distinguish it from a missing file without deleting it.
-//
-// A parsed copy is kept in memory. A hit costs one stat: the copy is used only
-// while the file still has the same inode, size and modification time, so a
-// write or purge from another process (the CLI next to the server) is seen on
-// the next read.
+// file contents, so a caller can remove the file only while it still matches.
+// Corrupt JSON is a miss with ok=false and raw still set, which tells a missing
+// file apart from a broken one. The parsed copy in memory is reused only while
+// inode, size and modification time match, so a write or purge from another
+// process is seen on the next read.
 func (c *Cache) readStored(key string) (e Entry, raw []byte, p string, ok bool, err error) {
 	p, err = c.path(key)
 	if err != nil {

@@ -51,7 +51,7 @@
 - **完整 RSS**：正文 HTML、配圖（真實寬高 + 懶載入）、轉發引用、外連卡片、長文全文；`content:encoded` 與 Media RSS 同文件輸出，微博影片帶 `enclosure`。
 - **對上游友善**：磁碟快取 + 按 `limit` 加寬（小請求不會截斷更寬的快取）+ single-flight；微博並行恆為 1，遇到 418/403 重新整理 cookie，持續失敗則熔斷 10 分鐘。
 - **兩種檢視**：RSS 給閱讀器，JSON 給指令稿與 agent（每次回應一行 JSON）。
-- **單一二進位**：靜態連結（CGO 關閉），約 8.3 MB，常駐記憶體約 11 MB。
+- **單一二進位**：靜態連結（CGO 關閉），約 9.3 MB（已 strip），常駐記憶體約 13 MB，首次讀取上游後約 17 MB。
 
 ## 安裝
 
@@ -87,7 +87,7 @@ docker run -d --name feedmesh -p 127.0.0.1:3000:3000 \
 
 ## 快速開始
 
-需要 Go 1.27+。
+需要 Go 1.27.3+（靜態分析需要修補過的 1.27 工具鏈）。
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

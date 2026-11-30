@@ -3,7 +3,7 @@
 ## Design constraints
 
 - **Standard library only**: `go.mod` must not contain a single `require`. Before adding a dependency, decide whether it is worth giving up "one binary, zero dependencies".
-- **Single static binary**: `CGO_ENABLED=0`, about 7.7 MB, roughly 15 MB resident for RSS.
+- **Single static binary**: `CGO_ENABLED=0`, 9.3 MB stripped, roughly 13 MB resident idle and about 17 MB once a feed has been read.
 - **Output discipline**: stdout carries data only (RSS XML or one line of JSON), stderr carries JSON line logs only; never interactive.
 
 ## Data flow
@@ -174,13 +174,43 @@ journalctl --user -u feedmesh -n 50           # 3. service-side logs
 ```bash
 go build ./... && go vet ./... && go test ./...
 
-make check                       # vet + test + gofmt + language gate
+make check                       # vet + test + gofmt + language + staticcheck
 bash scripts/acceptance.sh       # full acceptance run (requires the service on :3000)
 go run ./tools/rsscheck f.xml    # validate that the RSS is well-formed
 ```
 
-CI (GitHub Actions) runs the same `gofmt` / language / `vet` / `test -race` /
-static build checks.
+CI (GitHub Actions) runs the same `gofmt` / language / `vet` / `staticcheck` /
+`test -race` / static build checks. `staticcheck` is pinned in the Makefile and
+installed on demand, so it never enters `go.mod`: the module graph stays empty.
+
+### Language gate
+
+`tools/langcheck` enforces AGENTS.md section 1 and runs in `make check` and CI.
+It scans tracked files for non-English text, and `-commits <range>` scans commit
+messages for the same thing (CI runs that on every pull request, so a Chinese
+commit subject fails the build).
+
+| Exemption | Reason |
+|---|---|
+| `README.<tag>.md`, `docs/<tag>/`, `internal/i18n/<tag>.json` | localized copies, a separate file per language; `<tag>` must be a real language code (`de`, `zh-CN`) so `docs/api/` stays English |
+| a line containing `i18n-ignore` | an upstream identifier or prefix that must keep its original form |
+| string literals in `*_test.go` | fixtures reproduce upstream payloads byte for byte; names, comments and code are still checked |
+| `docs/assets/`, image and PDF files, `LICENSE` | binaries and third-party text |
+
+An upstream identifier that must stay as-is gets the marker and a one-line
+reason next to it:
+
+```go
+const promotedNode = "推广" // i18n-ignore: upstream node title
+```
+
+### Static analysis
+
+`make staticcheck` runs `staticcheck` with the default checks plus the unused
+code detector. It is a build failure, not a review comment: anything it reports
+either gets fixed or carries a `//lint:ignore <check> <reason>` on the line
+above. `go.mod` requires Go 1.27.3 because staticcheck 2026.2.2 panics on the
+1.27.0 toolchain (`sa4023`), and `setup-go` reads the patch version from there.
 
 ## TikTok's challenge solver
 

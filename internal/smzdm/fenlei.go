@@ -17,15 +17,10 @@ import (
 )
 
 // Category pages (https://www.smzdm.com/fenlei/<slug>/) are the only public
-// source of SMZDM good-price cards outside the curated RSS slices. The page is
-// server-rendered: the card list lives in the Nuxt payload script
-// (<script type="application/json" id="__NUXT_DATA__">), which is a flattened
-// value array where containers hold indices into that array.
-//
-// Search (search.smzdm.com) answers automated requests with a WAF challenge and
-// is deliberately not used. A challenge page or an empty shell is reported as
-// BlockedError and puts the slug on a cooldown: the client never retries it
-// within the cooldown window.
+// source of good-price cards outside the curated RSS slices. The cards live in
+// the Nuxt payload script (__NUXT_DATA__), a flattened array whose containers
+// hold indices into it. Search answers with a WAF challenge and is not used; a
+// challenge page or an empty shell becomes BlockedError and a slug cooldown.
 
 const (
 	// CategoryDefaultLimit is the width used when the caller asks for nothing.

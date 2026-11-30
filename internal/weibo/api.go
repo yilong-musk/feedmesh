@@ -90,13 +90,10 @@ func (c *Client) Profile(ctx context.Context, uid string) (*Profile, error) {
 
 // Timeline fetches one page of a user's posts. limit <= 0 keeps the whole page.
 //
-// Weibo sometimes answers a timeline read with its soft login wall: HTTP 200,
-// ok:1, total:0 and a single card_type 7 card instead of posts. That is a block,
-// not an empty account, and it is intermittent (measured ~50% of requests for
-// one affected account while every other account stayed readable), so the read
-// is retried before the wall is reported. A wall that survives the retries is
-// returned as CodeLoginRequired, which lets the feed layer fall back to its last
-// good copy instead of caching an empty timeline.
+// Weibo answers a timeline read with its soft login wall (HTTP 200, ok:1,
+// total:0, one card_type 7 card) intermittently, and that is a block rather
+// than an empty account, so the read is retried; a wall that survives becomes
+// CodeLoginRequired, which lets the feed layer serve its last good copy.
 func (c *Client) Timeline(ctx context.Context, uid, containerID string, limit int) (*Timeline, error) {
 	if err := ValidateUID(uid); err != nil {
 		return nil, err

@@ -14,18 +14,11 @@ import (
 
 // SMZDM category-page (fenlei) support.
 //
-// The RSS channels carry the curated slice only. A category page lists the good
-// prices of one interest category, which is where deals outside that slice show
-// up. The page is expensive (600-720 KB, measured 8-50s) and the site blocks
-// automation that reads too often, so:
-//
-//   - one upstream read per slug per hour: the cache lifetime below is exactly
-//     that budget, and a refresh inside the window is served from the cache;
-//   - a failed read spends the same budget: the failure is recorded and the
-//     window's remaining requests answer with it instead of re-reading the
-//     page (an outage must not turn a polling consumer into a page hammer);
-//   - at most one category read at a time across all slugs;
-//   - a challenge answer trips the slug's six-hour cooldown in the client.
+// A category page lists the good prices of one interest category, the deals the
+// curated RSS slice leaves out. The page is expensive (600-720 KB, measured
+// 8 s warm, up to 51 s under load) and the site blocks frequent automation: one read per slug per hour,
+// a failed read spends the same budget, one read in flight across all slugs,
+// and a challenge trips the slug's six-hour cooldown.
 const (
 	// smzdmFenleiTTL is both the cache lifetime and the per-slug upstream
 	// budget. A shorter TTL would allow two reads inside one hour.
@@ -247,14 +240,29 @@ func fenleiBreach(err error) bool {
 	return errors.As(err, &blocked) || errors.As(err, &cooling)
 }
 
+// fenleiSuppressedError reports a read the hourly budget suppressed: the caller
+// learns why it is not being retried and when a fresh attempt is allowed, as
+// fields rather than prose, so callers do not have to parse the message.
+type fenleiSuppressedError struct {
+	Slug    string
+	RetryAt time.Time
+	Cause   string
+}
+
+func (e *fenleiSuppressedError) Error() string {
+	return fmt.Sprintf("smzdm: category %q is not re-read until %s: the last read failed (%s)",
+		e.Slug, e.RetryAt.UTC().Format(time.RFC3339), e.Cause)
+}
+
+// Unwrap classifies the suppression as an upstream-unavailable failure.
+func (e *fenleiSuppressedError) Unwrap() error {
+	return apperr.New(apperr.CodeUpstreamUnavailable, 0, "%s", e.Cause)
+}
+
 // fenleiFailureError reports a suppressed read: the caller learns why it is
 // not being retried and when a fresh attempt is allowed.
 func fenleiFailureError(slug string, f fenleiFailure) error {
-	return &apperr.Error{
-		Code: apperr.CodeUpstreamUnavailable,
-		Message: fmt.Sprintf("smzdm: category %q is not re-read until %s: the last read failed (%s)",
-			slug, f.RetryAt.UTC().Format(time.RFC3339), f.Message),
-	}
+	return &fenleiSuppressedError{Slug: slug, RetryAt: f.RetryAt, Cause: f.Message}
 }
 
 // smzdmFenleiHTML renders one category card: cover image, display price and a

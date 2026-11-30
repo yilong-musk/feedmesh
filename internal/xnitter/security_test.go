@@ -3,6 +3,7 @@ package xnitter
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -68,8 +69,7 @@ func TestDialContextRejectsPrivateAddress(t *testing.T) {
 	// A proxy environment variable may legitimately mark loopback as trusted;
 	// remove it so this test always exercises the directory-host path.
 	delete(c.trusted, "127.0.0.1")
-	if _, err := c.dialContext(context.Background(), "tcp", "127.0.0.1:443"); err == nil ||
-		!strings.Contains(err.Error(), "non-public") {
+	if _, err := c.dialContext(context.Background(), "tcp", "127.0.0.1:443"); !errors.Is(err, ErrNonPublicHost) {
 		t.Fatalf("dialContext error = %v, want a non-public rejection", err)
 	}
 }
@@ -107,7 +107,7 @@ func TestPreactRedirectMustStayOnInstance(t *testing.T) {
 	err := c.solve(context.Background(), "https://nitter.example", &challenge{
 		kind: "preact", redir: "@127.0.0.1:8443/x", result: "deadbeef",
 	}, "/")
-	if err == nil || !strings.Contains(err.Error(), "unsafe") {
+	if !errors.Is(err, ErrUnsafeRedirect) {
 		t.Fatalf("expected unsafe redirect error, got %v", err)
 	}
 }
@@ -155,7 +155,7 @@ func TestProxyChecksDirectoryHostsBeforeHandingThemOver(t *testing.T) {
 	delete(c.trusted, "8.8.8.8")
 
 	private, _ := http.NewRequest(http.MethodGet, "https://127.0.0.1/user/rss", nil)
-	if got, err := c.proxy(private); err == nil || !strings.Contains(err.Error(), "non-public") {
+	if got, err := c.proxy(private); !errors.Is(err, ErrNonPublicHost) {
 		t.Fatalf("proxy(private origin) = %v, %v; want a non-public rejection", got, err)
 	}
 

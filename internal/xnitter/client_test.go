@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -310,7 +311,7 @@ func TestTimelineAllInstancesFail(t *testing.T) {
 	c := testClient(t, bad.URL)
 	if _, err := c.Timeline(context.Background(), "elonmusk"); err == nil {
 		t.Fatal("expected an error when every instance fails")
-	} else if !strings.Contains(err.Error(), "all instances failed") {
+	} else if !errors.Is(err, ErrAllInstances) {
 		t.Errorf("error text = %v", err)
 	}
 }

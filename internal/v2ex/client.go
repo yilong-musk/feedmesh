@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -19,6 +20,10 @@ import (
 
 	"github.com/yilong-musk/feedmesh/internal/upstream"
 )
+
+// ErrCloudflareChallenge means the hot page answered with a JS challenge
+// instead of the topic list.
+var ErrCloudflareChallenge = errors.New("behind a Cloudflare challenge")
 
 const (
 	// DefaultBaseURL is the production site.
@@ -162,7 +167,7 @@ func (c *Client) Hot(ctx context.Context, limit int) ([]Article, error) {
 		return nil, err
 	}
 	if bytes.Contains(body, []byte("Just a moment")) {
-		return nil, fmt.Errorf("v2ex hot page is behind a Cloudflare challenge")
+		return nil, fmt.Errorf("v2ex hot page: %w", ErrCloudflareChallenge)
 	}
 	items, err := parseHotPage(body)
 	if err != nil {

@@ -1,12 +1,9 @@
 // Package telegram reads public Telegram channels through the t.me web
-// preview. No account, bot token or API key is involved: a channel that has
-// the public preview enabled serves an ordinary HTML page at /s/<name> that
-// lists recent posts together with their text, photos, video thumbnails, link
-// cards, view counters and timestamps.
-//
-// The package deliberately holds no third-party modules. The preview page is
-// a flat HTML document with one widget per post, so parsing is a small
-// regexp and balanced-<div> scan instead of a DOM implementation.
+// preview: a channel with the preview enabled serves an ordinary HTML page at
+// /s/<name> listing recent posts with text, media, link cards and view counts.
+// The page is flat HTML with one widget per post, so parsing is a regexp and a
+// balanced-<div> scan rather than a DOM implementation, and the package holds
+// no third-party modules.
 package telegram
 
 import (

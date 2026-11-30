@@ -154,11 +154,9 @@ func polymarketEventsFeed(c cachedList[polymarket.Event], order, tag string, lim
 	}
 	items := make([]Item, 0, n)
 	for _, ev := range c.Items[:n] {
-		created := ev.CreatedAt
+		created := firstTime(ev.CreatedAt, ev.StartDate, c.FetchedAt)
 		if order == polymarket.OrderHot {
 			created = firstTime(ev.StartDate, ev.CreatedAt, c.FetchedAt)
-		} else {
-			created = firstTime(ev.CreatedAt, ev.StartDate, c.FetchedAt)
 		}
 		items = append(items, polymarketEventItem(ev, created, 3))
 	}

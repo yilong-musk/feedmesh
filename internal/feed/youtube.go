@@ -156,18 +156,12 @@ func (s *Service) GetYouTube(ctx context.Context, ref string, limit int, refresh
 	return nil, youtubeError(err, ref)
 }
 
-// youtubeChannelID resolves a channel reference once per day. The public
-// channel page is about 1.4 MB, so resolving it on every poll would be both
-// slow and needlessly rude; the feed itself only needs the id. The key uses
-// the normalised reference, so "@name", "name" and a pasted /@name URL share
-// one mapping instead of triggering a page read each; the legacy /c/ and
-// /user/ forms keep a key of their own, because that name can point at a
-// different channel.
-//
-// When the page cannot be read — an outage window hits it just as the 24-hour
-// mapping expires, or it answers a consent page — a stale mapping is used
-// instead: it still names the right channel, and the list it points at is
-// what the caller came for.
+// youtubeChannelID resolves a channel reference once per day: the channel page
+// is about 1.4 MB and the feed only needs the id. The key is the normalised
+// reference, so "@name", "name" and a pasted /@name URL share one mapping; the
+// legacy /c/ and /user/ forms keep their own, since that name can differ. An
+// expired mapping is reused when the page cannot be read, so an outage does not
+// blank a feed whose list is cached.
 func (s *Service) youtubeChannelID(ctx context.Context, ref string) (string, error) {
 	key := cachekey.Youtube.Key("channel", youtube.MappingKey(ref))
 	if s.cache != nil {

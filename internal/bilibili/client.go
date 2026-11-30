@@ -1,12 +1,9 @@
 // Package bilibili reads a Bilibili creator's public video timeline.
 //
-// Bilibili's space API requires a WBI signature: the mixin key is derived from
-// two rotating image names published by /x/web-interface/nav, and every query
-// is signed with md5(sorted query + mixin key). The algorithm is pure Go
-// (md5 + a fixed 64-entry permutation table), so no browser and no third-party
-// module is needed. The API also wants a visitor cookie (buvid3/buvid4) and a
-// few browser-fingerprint parameters; with those in place the endpoint answers
-// normally, and a 412/-352 answer is a rate limit that a short backoff clears.
+// The space API needs a WBI signature: a mixin key derived from two rotating
+// image names on /x/web-interface/nav, then md5(sorted query + key). It is pure
+// Go (md5 plus a fixed permutation table), needs a visitor cookie and a few
+// fingerprint parameters, and clears with a short backoff on 412 or -352.
 package bilibili
 
 import (

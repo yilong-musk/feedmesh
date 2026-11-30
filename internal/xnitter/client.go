@@ -1,17 +1,11 @@
 // Package xnitter reads X (Twitter) timelines through public Nitter
 // instances.
 //
-// Nitter is a community-run front end for X: it needs no API key and no
-// account, and it serves a plain RSS feed per profile. Two things make this
-// workable in practice:
-//
-//   - Instance health is not stable. Timelines are tried against a pool that
-//     is refreshed from status.d420.de and falls back to a baked-in list.
-//   - Some instances sit behind Anubis, a proof-of-work gate. The client
-//     solves the SHA-256 challenge and keeps the cookie in a standard jar.
-//
-// The feed is a real chronological timeline, unlike X's anonymous GraphQL
-// endpoint, which returns a "highlights" mix and misses recent posts.
+// Nitter needs no API key and serves plain RSS per profile, so the client reads
+// a chronological timeline that X's anonymous GraphQL endpoint does not give.
+// Instance health is unstable: the pool is refreshed from status.d420.de with a
+// baked-in fallback, and instances behind an Anubis proof-of-work gate are
+// solved in-process with a cached cookie.
 package xnitter
 
 import (
@@ -20,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	stdhtml "html"
 	"io"
@@ -37,6 +32,16 @@ import (
 
 	"github.com/yilong-musk/feedmesh/internal/logx"
 	"github.com/yilong-musk/feedmesh/internal/upstream"
+)
+
+// Errors callers classify instead of matching message text.
+var (
+	// ErrAllInstances means every mirror in the pool failed for one timeline.
+	ErrAllInstances = errors.New("all instances failed")
+	// ErrNonPublicHost means a host resolved to a private or link-local address.
+	ErrNonPublicHost = errors.New("refusing to connect to non-public host")
+	// ErrUnsafeRedirect means a challenge answer tried to leave the instance.
+	ErrUnsafeRedirect = errors.New("refusing unsafe redirect")
 )
 
 const (
@@ -302,17 +307,15 @@ func (c *Client) dialContext(ctx context.Context, network, addr string) (net.Con
 	if lastErr != nil {
 		return nil, fmt.Errorf("connect to %s: %w", host, lastErr)
 	}
-	return nil, fmt.Errorf("refusing to connect to non-public host %q", host)
+	return nil, fmt.Errorf("%w %q", ErrNonPublicHost, host)
 }
 
-// proxy returns the egress proxy for req. A proxy resolves and dials the
-// origin itself, so with one configured the dial-time address check above only
-// sees the (trusted) proxy and a directory host pointing at a private address
-// would go through unchecked. The origin is therefore resolved and checked
-// here, before the request is handed to the proxy. Every resolved address has
-// to be public, because the proxy may pick any of them. The proxy resolves the
-// name again, so DNS rebinding stays possible; an egress firewall is still the
-// recommended backstop.
+// proxy returns the egress proxy for req. A proxy dials the origin itself, so
+// the dial-time check above only sees the trusted proxy and a directory host
+// pointing at a private address would pass: the origin is resolved and checked
+// here instead, and every address has to be public because the proxy may pick
+// any of them. The proxy resolves again, so an egress firewall remains the
+// recommended backstop against DNS rebinding.
 func (c *Client) proxy(req *http.Request) (*url.URL, error) {
 	proxyURL, err := c.proxyFromEnv(req)
 	if err != nil || proxyURL == nil {
@@ -331,7 +334,7 @@ func (c *Client) proxy(req *http.Request) (*url.URL, error) {
 	}
 	for _, ip := range ips {
 		if !isPublicIP(ip.IP) {
-			return nil, fmt.Errorf("refusing to connect to non-public host %q", host)
+			return nil, fmt.Errorf("%w %q", ErrNonPublicHost, host)
 		}
 	}
 	return proxyURL, nil
@@ -477,9 +480,9 @@ func (c *Client) Timeline(ctx context.Context, handle string) ([]Tweet, error) {
 		"tried", len(failures), "sweep_exhausted", sweepCtx.Err() != nil)
 	// Do not echo every mirror URL into an HTTP error response.
 	if sweepCtx.Err() != nil {
-		return nil, fmt.Errorf("xnitter: all instances failed (%d tried, timeline budget exhausted)", len(failures))
+		return nil, fmt.Errorf("xnitter: %w (%d tried, timeline budget exhausted)", ErrAllInstances, len(failures))
 	}
-	return nil, fmt.Errorf("xnitter: all instances failed (%d tried)", len(failures))
+	return nil, fmt.Errorf("xnitter: %w (%d tried)", ErrAllInstances, len(failures))
 }
 
 // attemptOrder merges the directory pool with the operator fallbacks and ranks
@@ -610,8 +613,8 @@ func (c *Client) instances(ctx context.Context) []string {
 	}
 	c.poolFailedAt = c.now()
 	c.mu.Unlock()
-	// A silent failure here is why a 429 from the directory used to look like a
-	// random outage later: the stale pool stayed in use with no trace.
+	// Log the failure: without a trace, a 429 from the directory shows up later
+	// as a random outage while the stale pool stays in use.
 	if err != nil {
 		c.log.Warn("nitter instance directory unavailable, keeping the cached pool",
 			"status_url", c.statusURL, "error", err.Error())
@@ -847,7 +850,7 @@ func (c *Client) solve(ctx context.Context, base string, ch *challenge, path str
 		redir, err := url.Parse(ch.redir)
 		if err != nil || redir.IsAbs() || redir.Host != "" ||
 			!strings.HasPrefix(ch.redir, "/") || strings.HasPrefix(ch.redir, "//") {
-			return fmt.Errorf("refusing unsafe Anubis redirect")
+			return fmt.Errorf("%w: unsafe Anubis redirect", ErrUnsafeRedirect)
 		}
 		target = baseURL.ResolveReference(redir)
 		q := target.Query()
@@ -1208,8 +1211,8 @@ func rewriteLinks(html, base string) string {
 		return m[1] + `="` + stdhtml.EscapeString(p.String()) + `"`
 	})
 	// Visible URL text in Nitter's <cite> blocks also names the mirror. Only
-	// the scheme and host change, so a plain replacement does what a regexp
-	// compiled per call (once per item) used to.
+	// the scheme and host change, so a plain replacement is enough and avoids
+	// compiling a regexp per item.
 	return strings.NewReplacer("https://"+u.Host, "https://x.com", "http://"+u.Host, "https://x.com").Replace(html)
 }
 
