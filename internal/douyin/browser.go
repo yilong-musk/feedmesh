@@ -1,15 +1,10 @@
 // Package douyin reads a Douyin creator's public timeline.
 //
-// Douyin signs every web API call with a browser-generated token (a_bogus) and
-// a visitor identity, and the signed token cannot be reproduced outside a real
-// page. Rather than reimplementing that stack, this package drives a headless
-// Chromium over the DevTools pipe protocol and issues the request from inside
-// the page: the page's own SDK signs it, and the caller only parses the JSON.
-//
-// The protocol is implemented with the standard library only. Chromium exposes
-// it on file descriptors 3 (commands in) and 4 (responses out) when started
-// with --remote-debugging-pipe; messages are JSON documents separated by a NUL
-// byte. That keeps the feedmesh binary free of third-party modules.
+// Douyin signs every web API call with a browser-generated a_bogus token that
+// cannot be reproduced outside a real page, so this package drives a headless
+// Chromium over the DevTools pipe protocol and lets the page sign its own
+// request. The protocol needs only the standard library: JSON documents
+// separated by NUL on file descriptors 3 and 4.
 package douyin
 
 import (

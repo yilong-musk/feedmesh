@@ -1,14 +1,12 @@
 // Package pinterest reads Pinterest's public RSS feeds.
 //
-// Two endpoints are served anonymously and need no account, cookie, token or
-// browser:
+// Two endpoints serve anonymously:
 //
 //	/{user}/feed.rss       a profile's latest pins
 //	/{user}/{board}.rss    one board's latest pins
 //
-// Each feed carries at most 25 pins and has no pagination. Item titles are
-// often empty (a pin is an image first), and <description> holds a 236px
-// thumbnail followed by the pin text, both as escaped HTML.
+// Each carries at most 25 pins with no pagination. Titles are often empty and
+// <description> holds a 236px thumbnail plus the pin text, both escaped HTML.
 package pinterest
 
 import (

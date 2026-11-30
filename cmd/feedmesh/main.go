@@ -415,7 +415,7 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 		Timeout:    to.Douyin,
 		Log:        logger,
 	})
-	tk := tiktok.New(tiktok.Config{Timeout: to.TikTok, Log: logger})
+	tk := tiktok.New(tiktok.Config{Timeout: to.TikTok})
 	bl := bilibili.New(bilibili.Config{Timeout: to.Bilibili, Log: logger})
 	tg := telegram.New(telegram.Config{Timeout: to.Telegram, Log: logger})
 	ld := linuxdo.New(linuxdo.Config{Timeout: to.LinuxDo, Log: logger})

@@ -2,10 +2,10 @@ package smzdm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 )
@@ -143,7 +143,7 @@ func TestListErrors(t *testing.T) {
 	t.Run("http error", func(t *testing.T) {
 		srv := feedServer(t, "blocked", http.StatusForbidden)
 		c := New(Config{BaseURL: srv.URL, Timeout: 2 * time.Second})
-		if _, err := c.List(context.Background(), ChannelDeals, 5); err == nil || !strings.Contains(err.Error(), "HTTP 403") {
+		if _, err := c.List(context.Background(), ChannelDeals, 5); !errors.Is(err, ErrHTTPStatus) {
 			t.Fatalf("err = %v, want an HTTP 403 error", err)
 		}
 	})
@@ -151,7 +151,7 @@ func TestListErrors(t *testing.T) {
 	t.Run("empty channel", func(t *testing.T) {
 		srv := feedServer(t, `<rss version="2.0"><channel><title>x</title></channel></rss>`, http.StatusOK)
 		c := New(Config{BaseURL: srv.URL, Timeout: 2 * time.Second})
-		if _, err := c.List(context.Background(), ChannelDeals, 5); err == nil || !strings.Contains(err.Error(), "no entries") {
+		if _, err := c.List(context.Background(), ChannelDeals, 5); !errors.Is(err, ErrEmptyFeed) {
 			t.Fatalf("err = %v, want an empty-feed error", err)
 		}
 	})
@@ -159,7 +159,7 @@ func TestListErrors(t *testing.T) {
 	t.Run("malformed xml", func(t *testing.T) {
 		srv := feedServer(t, `<rss><channel>`, http.StatusOK)
 		c := New(Config{BaseURL: srv.URL, Timeout: 2 * time.Second})
-		if _, err := c.List(context.Background(), ChannelDeals, 5); err == nil || !strings.Contains(err.Error(), "parse") {
+		if _, err := c.List(context.Background(), ChannelDeals, 5); !errors.Is(err, ErrParse) {
 			t.Fatalf("err = %v, want a parse error", err)
 		}
 	})

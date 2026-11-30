@@ -1,12 +1,10 @@
 // Package linuxdo reads LINUX DO (linux.do) topics through the forum's
 // official Discourse RSS feeds.
 //
-// The public site sits behind Cloudflare. RSS paths are readable anonymously,
-// while the JSON and HTML paths answer a managed challenge; once a challenge
-// fires it also applies to RSS for several minutes. Two rules keep this client
-// usable: request only .rss paths, and keep a cookie jar so Cloudflare's
-// visitor cookie survives between calls. A global read slot and a cooldown
-// after a challenge keep a burst from extending the block.
+// The site sits behind Cloudflare: RSS paths read anonymously, while JSON and
+// HTML paths answer a managed challenge that then blocks RSS for minutes too.
+// The client therefore requests only .rss paths, keeps a cookie jar for the
+// visitor cookie, and paces reads with one slot and a post-challenge cooldown.
 package linuxdo
 
 import (

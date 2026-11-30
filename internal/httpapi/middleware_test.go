@@ -17,8 +17,11 @@ func TestRateLimiterUsesRollingWindow(t *testing.T) {
 	limiter := newRateLimiter(2)
 	limiter.now = func() time.Time { return now }
 
-	if !limiter.allow("ip") || !limiter.allow("ip") {
-		t.Fatal("first two requests should be allowed")
+	if !limiter.allow("ip") {
+		t.Fatal("first request should be allowed")
+	}
+	if !limiter.allow("ip") {
+		t.Fatal("second request should be allowed")
 	}
 	if limiter.allow("ip") {
 		t.Fatal("third request in the same window should be denied")
@@ -30,8 +33,11 @@ func TestRateLimiterUsesRollingWindow(t *testing.T) {
 	}
 
 	now = now.Add(2 * time.Second)
-	if !limiter.allow("ip") || !limiter.allow("ip") {
+	if !limiter.allow("ip") {
 		t.Fatal("requests older than one minute should no longer count")
+	}
+	if !limiter.allow("ip") {
+		t.Fatal("the second request after the old ones expired should be allowed")
 	}
 	if limiter.allow("ip") {
 		t.Fatal("window did not reset after the old requests expired")

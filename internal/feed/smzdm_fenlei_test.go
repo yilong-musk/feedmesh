@@ -341,8 +341,12 @@ func TestGetSmzdmFenleiFailureSpendsTheHourlyBudget(t *testing.T) {
 	if got := apperr.CodeOf(err); got != apperr.CodeUpstreamUnavailable {
 		t.Fatalf("suppressed read code = %q (%v), want %q", got, err, apperr.CodeUpstreamUnavailable)
 	}
-	if !strings.Contains(err.Error(), "is not re-read until") {
-		t.Fatalf("suppressed read error = %q, want the retry time", err)
+	var suppressed *fenleiSuppressedError
+	if !errors.As(err, &suppressed) {
+		t.Fatalf("suppressed read error = %q, want a fenleiSuppressedError", err)
+	}
+	if suppressed.Slug != "tixuhuli" || suppressed.RetryAt.IsZero() {
+		t.Fatalf("suppressed read fields = %+v, want the slug and the retry time", suppressed)
 	}
 	if hits.Load() != 1 {
 		t.Fatalf("upstream reads = %d, want 1: a failed read spends the hour", hits.Load())

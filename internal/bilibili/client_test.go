@@ -3,6 +3,7 @@ package bilibili
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -211,7 +212,7 @@ func TestTimelineRateLimitedAfterRetries(t *testing.T) {
 
 	c := New(Config{BaseURL: srv.URL, Timeout: 5 * time.Second})
 	c.backoff = []time.Duration{0, 0}
-	if _, err := c.Timeline(context.Background(), "1", 5); err == nil || !strings.Contains(err.Error(), "rate limited") {
+	if _, err := c.Timeline(context.Background(), "1", 5); !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("err = %v, want ErrRateLimited", err)
 	}
 }

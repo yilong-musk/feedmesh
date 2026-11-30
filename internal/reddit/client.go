@@ -1,25 +1,10 @@
 // Package reddit reads a subreddit's public Atom listing.
 //
-// Reddit publishes one Atom document per listing:
-//
-//	https://www.reddit.com/r/{sub}/{sort}/.rss?limit=N[&t={window}]
-//
-// No credentials, no OAuth application and no request signature are involved.
-// The anonymous JSON endpoints (…/hot.json) answer 403 to datacenter addresses,
-// so the Atom document is the only anonymous source; in exchange it carries
-// fewer fields: an entry's content holds the outbound link and the comment
-// page, and nothing else. Score, comment counts, thumbnails and self text are
-// JSON-only and are therefore absent here.
-//
-// The document is aggressively rate limited for anonymous clients. Every reply
-// carries x-ratelimit-remaining and x-ratelimit-reset, and once the window is
-// spent the next request is answered with 429 and an empty body (observed on a
-// datacenter address: one read per 60 s window). The client therefore keeps a
-// single global slot shared by every subreddit and sort: at most one upstream
-// request in flight, at least MinInterval between two reads, and no request at
-// all while a reset window is open. A caller that cannot read right now gets
-// ErrBusy immediately, so the feed layer can serve its last good list instead
-// of holding the reader for a minute.
+// The listing needs no credentials or signature, but the anonymous JSON
+// endpoints answer 403 to datacenter addresses and the Atom document carries
+// only the outbound link and comment page: score, comments and thumbnails are
+// JSON-only. Replies carry x-ratelimit headers, so the client keeps one global
+// slot for every subreddit and sort, and answers ErrBusy instead of queueing.
 package reddit
 
 import (

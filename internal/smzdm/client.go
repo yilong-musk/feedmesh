@@ -1,21 +1,18 @@
 // Package smzdm reads the official SMZDM (smzdm.com) RSS channels.
 //
-// The feed is the only channel this package touches. SMZDM's search and
-// category pages sit behind a WAF that answers automated requests with a
-// challenge page, while three of the five channels listed on the subscription
-// page serve plain RSS anonymously:
+// Three channels serve plain RSS anonymously:
 //
 //	deals   http://feed.smzdm.com/          selected deals (HTTPS answers 403)
 //	post    https://post.smzdm.com/feed     community articles
 //	haitao  https://haitao.smzdm.com/feed   overseas deals
 //
-// The "faxian" and "news" channels answer 302/202 with a WAF challenge and are
-// deliberately not wired up.
+// The "faxian" and "news" channels answer with a WAF challenge and stay off.
 package smzdm
 
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"html"
 	"net/http"
@@ -27,6 +24,16 @@ import (
 
 	"github.com/yilong-musk/feedmesh/internal/guard"
 	"github.com/yilong-musk/feedmesh/internal/upstream"
+)
+
+// Errors callers classify instead of matching message text.
+var (
+	// ErrEmptyFeed means the channel answered 200 with no usable entries.
+	ErrEmptyFeed = errors.New("smzdm feed returned no entries")
+	// ErrParse means the channel answered with something that is not its feed.
+	ErrParse = errors.New("smzdm feed could not be parsed")
+	// ErrHTTPStatus wraps a non-200 answer; the status is in the message.
+	ErrHTTPStatus = errors.New("smzdm returned an unexpected HTTP status")
 )
 
 const (
@@ -91,7 +98,7 @@ type Config struct {
 	Timeout   time.Duration
 	UserAgent string
 	// PageTimeout bounds one category-page read. Those pages are much heavier
-	// than the RSS slices (600-720 KB, measured 8-50s), so they get their own
+	// than the RSS slices (600-720 KB, 8 s warm and up to 51 s under load), so they get their own
 	// budget instead of the feed timeout.
 	PageTimeout time.Duration
 }
@@ -197,7 +204,7 @@ func (c *Client) List(ctx context.Context, ch Channel, limit int) ([]Deal, error
 
 	var doc rssDoc
 	if err := xml.Unmarshal(body, &doc); err != nil {
-		return nil, fmt.Errorf("smzdm %s feed parse: %w", ch, err)
+		return nil, fmt.Errorf("smzdm %s feed parse: %w: %w", ch, ErrParse, err)
 	}
 	out := make([]Deal, 0, len(doc.Channel.Items))
 	for _, it := range doc.Channel.Items {
@@ -219,7 +226,7 @@ func (c *Client) List(ctx context.Context, ch Channel, limit int) ([]Deal, error
 		})
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("smzdm %s feed returned no entries", ch)
+		return nil, fmt.Errorf("smzdm %s feed: %w", ch, ErrEmptyFeed)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		return out[i].Published.After(out[j].Published)
@@ -247,7 +254,7 @@ func (c *Client) get(ctx context.Context, ch Channel) ([]byte, error) {
 		return nil, fmt.Errorf("smzdm %s read failed: %w", ch, err)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("smzdm %s returned HTTP %d", ch, resp.StatusCode)
+		return nil, fmt.Errorf("smzdm %s: %w %d", ch, ErrHTTPStatus, resp.StatusCode)
 	}
 	return body, nil
 }

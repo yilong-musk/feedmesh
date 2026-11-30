@@ -14,6 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The commit-message language check needs the base branch to resolve
+          # the pull request's range.
+          fetch-depth: 0
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
@@ -30,8 +34,15 @@ jobs:
       - name: language check
         run: go run ./tools/langcheck
 
+      - name: language check (commit messages)
+        if: github.event_name == 'pull_request'
+        run: go run ./tools/langcheck -commits "${{ github.event.pull_request.base.sha }}..HEAD"
+
       - name: vet
         run: go vet ./...
+
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...
 
       - name: test
         run: go test -race ./...

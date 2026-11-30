@@ -591,15 +591,10 @@ func readCachedEntryAt[T any](s *Service, key string) (cachedList[T], time.Time,
 // fetchCachedList reads a paginated list through the cache and returns the
 // entry, whose Items hold at least want entries, or as many as upstream has.
 //
-// A plain read-through entry lets the first caller size the cache: one
-// ?limit=3 request would then truncate every larger request for the whole TTL.
-// So the entry remembers the width it was fetched at (Want) and only answers
-// requests it can actually satisfy; a wider request fetches again and widens
-// the entry. The common small-limit path keeps its single upstream page while
-// a large limit still gets everything available.
-//
-// The entry also carries FetchedAt, the instant the upstream read finished, so
-// a cache hit reports the read time instead of the request time.
+// The entry remembers the width it was fetched at (Want), so one small request
+// cannot truncate every larger request for the whole TTL: a wider request
+// fetches again and widens the entry. FetchedAt records when the upstream read
+// finished, so a cache hit reports the read time, not the request time.
 func fetchCachedList[T any](ctx context.Context, s *Service, key string, ttl time.Duration, refresh bool, want int,
 	fn func(ctx context.Context, n int) ([]T, error)) (cachedList[T], bool, bool, error) {
 
@@ -607,9 +602,8 @@ func fetchCachedList[T any](ctx context.Context, s *Service, key string, ttl tim
 		want = 1
 	}
 	// Cache read/widen/write must be atomic per key. With only single-flight
-	// keyed by width, a narrow and a wide request could both miss, then write
-	// in the wrong order and truncate the wider entry (refresh used to skip the
-	// wider-entry merge entirely).
+	// keyed by width, a narrow and a wide request could both miss and then write
+	// in the wrong order, truncating the wider entry; refresh must merge too.
 	unlock, err := s.lockListKey(ctx, key)
 	if err != nil {
 		return cachedList[T]{}, false, false, err

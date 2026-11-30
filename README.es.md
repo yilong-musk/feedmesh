@@ -46,7 +46,7 @@ Parámetros, fuentes de datos y límites están en **[docs/PLATFORMS.md](docs/PL
 - **RSS completo**: HTML del cuerpo, imágenes (dimensiones reales y carga diferida), citas de reenvíos, tarjetas de enlace y texto largo íntegro; `content:encoded` y Media RSS en el mismo documento, con `enclosure` para los vídeos de Weibo.
 - **Suave con los orígenes**: caché en disco que se ensancha según `limit` (una petición pequeña no recorta una caché más amplia) y single-flight; la concurrencia de Weibo se queda en 1, las cookies se renuevan ante 418/403 y un fallo persistente abre un cortacircuitos de 10 minutos.
 - **Dos vistas**: RSS para lectores, JSON para scripts y agents (una línea por respuesta).
-- **Un solo binario**: enlazado estáticamente (CGO desactivado), unos 8.3 MB y unos 11 MB de memoria residente.
+- **Un solo binario**: enlazado estáticamente (CGO desactivado), 9.3 MB sin símbolos, unos 13 MB de memoria residente y unos 17 MB tras la primera lectura del origen.
 
 ## Instalación
 

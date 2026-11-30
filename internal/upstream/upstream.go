@@ -9,9 +9,9 @@ import (
 	"io"
 )
 
-// ErrBodyTooLarge reports a response body above the caller's limit. Reading
-// only the first limit bytes used to hand a truncated document to the parser,
-// which then failed with a misleading "not JSON" or "parse" error.
+// ErrBodyTooLarge reports a response body above the caller's limit, so a
+// truncated document is reported as such instead of surfacing from the parser
+// as a misleading "not JSON" or "parse" error.
 var ErrBodyTooLarge = errors.New("upstream response body exceeds the size limit")
 
 // ReadBody reads r up to limit bytes. A longer body returns the first limit

@@ -24,15 +24,11 @@ func NewGroup() *Group {
 	return &Group{m: make(map[string]*call)}
 }
 
-// Do runs fn once per key while a call for that key is in flight. Waiters
-// receive the same value and error. The reported shared flag is true when the
-// caller joined an existing call instead of doing the work itself.
-//
-// A waiter stops waiting when its own ctx ends and returns ctx.Err(); the
-// in-flight call keeps running for the caller that started it and for the
-// remaining waiters. fn is responsible for its own deadline: it must not
-// depend on the cancellation of whichever caller happened to start it,
-// otherwise one caller that goes away fails everybody who joined.
+// Do runs fn once per key while a call for that key is in flight; waiters get
+// the same value and error, and shared reports that the caller joined. A waiter
+// leaves when its own ctx ends and returns ctx.Err(), while the in-flight call
+// keeps running: fn must carry its own deadline, or one departing caller fails
+// everyone who joined.
 func Do[T any](ctx context.Context, g *Group, key string, fn func() (T, error)) (v T, err error, shared bool) {
 	if g == nil {
 		v, err = fn()

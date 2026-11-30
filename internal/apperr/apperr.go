@@ -1,8 +1,6 @@
 // Package apperr is the error envelope shared by every provider, the CLI and
-// the HTTP API: a classified failure with a stable code.
-//
-// It used to live in internal/weibo, which made every other provider depend on
-// the Weibo package for its error type.
+// the HTTP API: a classified failure with a stable code. Keeping it separate
+// from any provider stops each one depending on another for its error type.
 package apperr
 
 import (
@@ -52,6 +50,14 @@ func (e *Error) Unwrap() error {
 		return nil
 	}
 	return e.Err
+}
+
+// CodeOfError reports whether err or any error it wraps is an *Error with the
+// given code. Callers use it instead of matching message text, so rewording a
+// message cannot turn a covered contract into a false positive or negative.
+func CodeOfError(err error, code string) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Code == code
 }
 
 // New builds an Error with a formatted message.

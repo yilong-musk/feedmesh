@@ -1,14 +1,12 @@
 // Package polymarket reads Polymarket's public market and activity APIs.
 //
-// Two anonymous, documented HTTP APIs are involved:
+// Two anonymous, documented APIs are involved:
 //
 //	https://gamma-api.polymarket.com   events, markets, odds
 //	https://data-api.polymarket.com/v2 wallet activity
 //
-// Neither needs an account, API key, cookie or browser. The Gamma API serves
-// hundreds of kilobytes per event page, so this package trims what it keeps:
-// list calls keep only the few markets a feed summary needs, and the event
-// call keeps the top markets by volume.
+// Neither needs an account, key, cookie or browser. Gamma serves hundreds of
+// kilobytes per event, so list calls keep only the markets a summary needs.
 package polymarket
 
 import (

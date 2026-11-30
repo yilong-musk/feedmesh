@@ -46,7 +46,7 @@ Parameter, Datenquellen und Grenzen stehen in **[docs/PLATFORMS.md](docs/PLATFOR
 - **Vollständiges RSS**: HTML-Text, Bilder (echte Maße plus Lazy Loading), Repost-Zitate, Linkkarten, Langtext in voller Länge; `content:encoded` und Media RSS im selben Dokument, mit `enclosure` für Weibo-Videos.
 - **Schonend zu den Upstreams**: Platten-Cache, der sich an `limit` anpasst (eine kleine Anfrage schneidet einen breiteren Cache nicht ab) und single-flight; Weibo bleibt bei Parallelität 1, Cookies werden bei 418/403 erneuert, anhaltende Fehler öffnen einen 10-Minuten-Breaker.
 - **Zwei Sichten**: RSS für Reader, JSON für Skripte und Agents (eine Zeile pro Antwort).
-- **Ein Binary**: statisch gelinkt (CGO aus), etwa 8,3 MB, rund 11 MB residenter Speicher.
+- **Ein Binary**: statisch gelinkt (CGO aus), 9,3 MB (stripped), rund 13 MB resident, nach dem ersten Upstream-Read etwa 17 MB.
 
 ## Installation
 
