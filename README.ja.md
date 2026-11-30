@@ -84,7 +84,7 @@ docker run -d --name feedmesh -p 127.0.0.1:3000:3000 \
 
 ## クイックスタート
 
-Go 1.27 以上が必要です。
+Go 1.27.3 以上が必要です（静的解析には修正版 1.27 ツールチェーンが要ります）。
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

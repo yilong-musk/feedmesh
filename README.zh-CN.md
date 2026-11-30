@@ -87,7 +87,7 @@ docker run -d --name feedmesh -p 127.0.0.1:3000:3000 \
 
 ## 快速开始
 
-需要 Go 1.27+。
+需要 Go 1.27.3+（静态分析需要修补过的 1.27 工具链）。
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

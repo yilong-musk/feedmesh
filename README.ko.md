@@ -84,7 +84,7 @@ docker run -d --name feedmesh -p 127.0.0.1:3000:3000 \
 
 ## 빠른 시작
 
-Go 1.27 이상이 필요합니다.
+Go 1.27.3 이상이 필요합니다(정적 분석에는 패치된 1.27 툴체인이 필요합니다).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

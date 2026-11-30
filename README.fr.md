@@ -80,7 +80,7 @@ Des images `linux/amd64` et `linux/arm64` sont publiées à chaque release. Elle
 
 ## Démarrage rapide
 
-Go 1.27 ou plus récent est requis.
+Go 1.27.3 ou plus récent est requis (l'analyse statique exige une chaîne 1.27 corrigée).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

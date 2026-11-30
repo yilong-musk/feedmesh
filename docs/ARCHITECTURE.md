@@ -209,7 +209,8 @@ const promotedNode = "推广" // i18n-ignore: upstream node title
 `make staticcheck` runs `staticcheck` with the default checks plus the unused
 code detector. It is a build failure, not a review comment: anything it reports
 either gets fixed or carries a `//lint:ignore <check> <reason>` on the line
-above.
+above. `go.mod` requires Go 1.27.3 because staticcheck 2026.2.2 panics on the
+1.27.0 toolchain (`sa4023`), and `setup-go` reads the patch version from there.
 
 ## TikTok's challenge solver
 

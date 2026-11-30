@@ -79,7 +79,7 @@ Zu jedem Release gibt es Images für `linux/amd64` und `linux/arm64`. Sie laufen
 
 ## Schnellstart
 
-Go 1.27 oder neuer ist nötig.
+Go 1.27.3 oder neuer ist nötig (die statische Analyse braucht eine gepatchte 1.27-Toolchain).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

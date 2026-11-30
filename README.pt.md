@@ -79,7 +79,7 @@ Imagens `linux/amd64` e `linux/arm64` saem com cada release, correm como utiliza
 
 ## Início rápido
 
-Requer Go 1.27 ou mais recente.
+Requer Go 1.27.3 ou mais recente (a análise estática exige uma cadeia 1.27 corrigida).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

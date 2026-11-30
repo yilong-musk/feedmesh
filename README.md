@@ -84,7 +84,7 @@ provider works except Douyin, whose reader needs Chromium (`FEEDMESH_CHROME`).
 
 ## Quick start
 
-Requires Go 1.27+.
+Requires Go 1.27.3+ (the static analysis step needs a patched 1.27 toolchain).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git

@@ -79,7 +79,7 @@ docker run -d --name feedmesh -p 127.0.0.1:3000:3000 \
 
 ## Быстрый старт
 
-Нужен Go 1.27 или новее.
+Нужен Go 1.27.3 или новее (статическому анализу нужен исправленный тулчейн 1.27).
 
 ```bash
 git clone https://github.com/yilong-musk/feedmesh.git
