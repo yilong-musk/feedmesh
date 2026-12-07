@@ -124,6 +124,7 @@ type Clients struct {
 	Xiaoyuzhou XiaoyuzhouCatalog
 	TrumpTruth TrumpTruthFeed
 	Threads    ThreadsProfile
+	Pornhub    PornhubModel
 }
 
 type Service struct {

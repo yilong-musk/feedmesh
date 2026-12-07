@@ -26,6 +26,7 @@
 | <img src="assets/xiaoyuzhou.png" width="20" height="20" align="absmiddle" alt="Xiaoyuzhou"> **Xiaoyuzhou** | Show episodes | `/rss/xiaoyuzhou/{id}` | `/api/v1/xiaoyuzhou?id=` |
 | <img src="assets/trumpstruth.png" width="20" height="20" align="absmiddle" alt="Trump's Truth"> **Trump's Truth** | Latest posts | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="assets/threads.png" width="20" height="20" align="absmiddle" alt="Threads"> **Threads** | User posts | `/rss/threads/{user}` | `/api/v1/threads?user=` |
+| <img src="assets/pornhub.png" width="20" height="20" align="absmiddle" alt="Pornhub"> **Pornhub** | Model videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -460,6 +461,25 @@ Official site <https://www.threads.com> · Data source: the public profile page.
 - Parameters: `limit` 1–20, `refresh=1`.
 - Cache: fresh for 10 minutes; the last good list is kept for six hours. One profile is one cache entry, so a smaller `limit` is a slice of that entry.
 - A profile that redirects to the login page returns `USER_NOT_FOUND` (404). A malformed handle returns `BAD_REQUEST` (400). A document with no embedded posts returns `UPSTREAM_UNAVAILABLE` (504), not an empty feed. `429` returns `RATE_LIMITED`.
+
+---
+
+## <img src="assets/pornhub.png" width="28" height="28" align="absmiddle" alt="Pornhub"> Pornhub
+
+Official site <https://www.pornhub.com> · Data source: the public model listing. No account, no API key and no browser. Pornhub publishes no RSS; the listing is HTML, and `robots.txt` allows `/model/*/videos*`.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Model videos | `/rss/pornhub/{model}`, `/rss/pornhub/{model}.xml` | `/api/v1/pornhub?model=` | 33 | 99 | 30 minutes |
+
+- `{model}` is a model slug, `@slug`, or a `/model/<slug>/videos` / `/pornstar/<slug>` URL. An unknown slug is not a 404 upstream: the site redirects to the trending page, and feedmesh answers `USER_NOT_FOUND` instead of publishing that page's videos.
+- One listing page renders 33 video cards; a `limit` above 33 reads a second and third page. Each card carries the title, duration, view count, thumbnail and uploader.
+- Cards carry no publish date, so every item in one read shares the fetch time as `created_at` / `pubDate`; the page order (newest first) is preserved.
+- `link` / `guid` is the video page (`/view_video.php?viewkey=…`). The thumbnail is in `images` and `video.thumbnail`; duration and views are `video.duration_ms` and `video.views`. No playable media URL is published: the video page exposes HLS playlists that expire within hours.
+- The site answers TLS 1.2 handshakes from Go with a 403 page, so this client pins TLS 1.3.
+- Content is adult; subscribe only where that is appropriate.
+- Parameters: `limit` 1–99, `refresh=1`.
+- Cache: fresh for 30 minutes. `429` returns `RATE_LIMITED`, a 403/401 or a login wall returns `UPSTREAM_BLOCKED`, and a page without cards returns `UPSTREAM_UNAVAILABLE`.
 
 ---
 

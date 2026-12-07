@@ -288,6 +288,20 @@ curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=10'
 - `link`/`guid` is `https://www.threads.com/@<user>/post/<code>`. Photos are in `images`. A direct video URL is an `enclosure`. `extra.likes` is the count embedded in the page.
 - A login redirect returns `USER_NOT_FOUND` (404). A malformed handle returns `BAD_REQUEST` (400). A page with no embedded posts returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED`.
 
+### `GET /rss/pornhub/{model}`
+
+One public Pornhub model listing. No account or API key.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/pornhub/riley-reid?limit=10'
+```
+
+- `{model}` is a model slug, `@slug`, or a `/model/<slug>/videos` or `/pornstar/<slug>` URL.
+- 33 items by default and at most 99 (three listing pages).
+- Cached for 30 minutes, `Cache-Control: max-age=1800`.
+- `link`/`guid` is `https://www.pornhub.com/view_video.php?viewkey=<id>`. The thumbnail is in `images` and `video.thumbnail`; duration and views are `video.duration_ms` and `video.views`. Cards have no publish date, so every item carries the fetch time.
+- An unknown slug redirects to the trending page upstream; feedmesh answers `USER_NOT_FOUND` (404) instead of returning those videos. A malformed slug is `BAD_REQUEST` (400). `429` is `RATE_LIMITED`, a 403 or login wall is `UPSTREAM_BLOCKED` (502), and a page without cards is `UPSTREAM_UNAVAILABLE` (504).
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.
@@ -447,6 +461,7 @@ Every `/api/v1/*` feed endpoint (except the two downloader-specific `/timeline` 
 | `GET /api/v1/xiaoyuzhou?id=<id>&limit=N` | `xiaoyuzhou` | `{"id"}` | `video: {"url","mime","duration_ms"}`; `extra: {"duration","views"}` |
 | `GET /api/v1/trumpstruth?limit=N` | `trumpstruth` | — | `extra: {"post_type","removed","original_url"}` |
 | `GET /api/v1/threads?user=<user>&limit=N` | `threads` | `{"user"}` | `extra: {"likes"}` |
+| `GET /api/v1/pornhub?model=<slug>&limit=N` | `pornhub` | `{"model"}` | `video: {"thumbnail","duration_ms","views"}` |
 | `GET /api/v1/pinterest?user=<user>&board=<board>&limit=N` | `pinterest` | `{"user","board"?}` | — |
 | `GET /api/v1/polymarket?feed=new\|hot\|event\|user` | `polymarket` | `{"feed","tag"?,"slug"?,"address"?}` | `extra: {"volume_24h","liquidity","ends_at"}` (omitted on wallet `user` activity) |
 | `GET /api/v1/linuxdo?feed=<kind>&limit=N` | `linuxdo` | `{"feed"}` | `extra: {"category","pinned","closed","archived"}` |
