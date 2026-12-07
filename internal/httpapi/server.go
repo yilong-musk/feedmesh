@@ -106,6 +106,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/trumpstruth", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/trumpstruth.xml", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/threads/{user}", s.getOnly(s.handleThreads))
+	mux.HandleFunc("/rss/pornhub/{model}", s.getOnly(s.handlePornhub))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -142,6 +143,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/xiaoyuzhou", s.getOnly(s.handleAPIXiaoyuzhou))
 	mux.HandleFunc("/api/v1/trumpstruth", s.getOnly(s.handleAPITrumpTruth))
 	mux.HandleFunc("/api/v1/threads", s.getOnly(s.handleAPIThreads))
+	mux.HandleFunc("/api/v1/pornhub", s.getOnly(s.handleAPIPornhub))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -889,6 +891,30 @@ func (s *Server) handleAPIThreads(w http.ResponseWriter, r *http.Request) {
 		meta = map[string]any{"user": f.UID}
 	}
 	s.serveJSON(w, "threads", f, err, meta)
+}
+
+// -------------------------------------------------------------------- Pornhub
+
+// handlePornhub renders one public Pornhub model listing as RSS.
+func (s *Server) handlePornhub(w http.ResponseWriter, r *http.Request) {
+	model := strings.TrimSuffix(r.PathValue("model"), ".xml")
+	limit := limitParam(r, feed.DefaultPornhubLimit, feed.MaxPornhubLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetPornhub(r.Context(), model, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.PornhubTTL().Seconds()))
+}
+
+// handleAPIPornhub returns the same listing in the unified JSON envelope.
+func (s *Server) handleAPIPornhub(w http.ResponseWriter, r *http.Request) {
+	model := strings.TrimSpace(r.URL.Query().Get("model"))
+	limit := limitParam(r, feed.DefaultPornhubLimit, feed.MaxPornhubLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetPornhub(r.Context(), model, limit, refresh)
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"model": f.UID}
+	}
+	s.serveJSON(w, "pornhub", f, err, meta)
 }
 
 // ------------------------------------------------------------------- Pinterest

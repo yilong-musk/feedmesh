@@ -35,6 +35,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/logx"
 	"github.com/yilong-musk/feedmesh/internal/pinterest"
 	"github.com/yilong-musk/feedmesh/internal/polymarket"
+	"github.com/yilong-musk/feedmesh/internal/pornhub"
 	"github.com/yilong-musk/feedmesh/internal/reddit"
 	"github.com/yilong-musk/feedmesh/internal/smzdm"
 	"github.com/yilong-musk/feedmesh/internal/sspai"
@@ -70,6 +71,7 @@ const (
 	defaultXiaoyuzhouTimeout = 15 * time.Second
 	defaultTrumpTruthTimeout = 15 * time.Second
 	defaultThreadsTimeout    = 20 * time.Second
+	defaultPornhubTimeout    = 20 * time.Second
 	breakerCooloff           = 10 * time.Minute
 )
 
@@ -425,7 +427,8 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	xy := xiaoyuzhou.New(xiaoyuzhou.Config{Timeout: to.Xiaoyuzhou})
 	tt := trumpstruth.New(trumpstruth.Config{Timeout: to.TrumpTruth})
 	th := threads.New(threads.Config{Timeout: to.Threads})
-	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th}, c, logger, feed.DefaultTTLs())
+	ph := pornhub.New(pornhub.Config{Timeout: to.Pornhub})
+	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph}, c, logger, feed.DefaultTTLs())
 	return svc, c, client, breaker, nil
 }
 
@@ -476,12 +479,13 @@ func providerTimeouts(o *options) providerTimeoutSet {
 		Xiaoyuzhou: pick(defaultXiaoyuzhouTimeout, 0, 0),
 		TrumpTruth: pick(defaultTrumpTruthTimeout, 0, 0),
 		Threads:    pick(defaultThreadsTimeout, 0, 0),
+		Pornhub:    pick(defaultPornhubTimeout, 0, 0),
 	}
 }
 
 // providerTimeoutSet is the resolved request timeout of every provider.
 type providerTimeoutSet struct {
-	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads time.Duration
+	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub time.Duration
 }
 
 func exitCodeFor(code string) int {
