@@ -27,17 +27,17 @@ Rassemble le contenu de plusieurs plateformes en RSS : auto-hébergé, un seul b
 | <img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok | Vidéos d'un créateur | `/rss/tiktok/{handle}` | `/api/v1/tiktok?user=` |
 | <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Vidéos d'un créateur | `/rss/bilibili/{mid}` | `/api/v1/bilibili?user=` |
 | <img src="docs/assets/telegram.png" width="18" height="18" align="absmiddle" alt="Telegram">&nbsp;Telegram | Messages d'un canal public | `/rss/telegram/{channel}` | `/api/v1/telegram?channel=` |
-| <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple Podcasts | Épisodes d'une émission | `/rss/apple/{id}` | `/api/v1/apple?id=` |
-| <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple Podcasts | Classement | `/rss/apple/top` | `/api/v1/apple?chart=top&country=` |
+| <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple&nbsp;Podcasts | Épisodes d'une émission | `/rss/apple/{id}` | `/api/v1/apple?id=` |
+| <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple&nbsp;Podcasts | Classement | `/rss/apple/top` | `/api/v1/apple?chart=top&country=` |
 | <img src="docs/assets/xiaoyuzhou.png" width="18" height="18" align="absmiddle" alt="Xiaoyuzhou">&nbsp;Xiaoyuzhou | Épisodes d'une émission | `/rss/xiaoyuzhou/{id}` | `/api/v1/xiaoyuzhou?id=` |
-| <img src="docs/assets/trumpstruth.png" width="18" height="18" align="absmiddle" alt="Trump's Truth">&nbsp;Trump's Truth | Derniers messages | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
+| <img src="docs/assets/trumpstruth.png" width="18" height="18" align="absmiddle" alt="Trump's Truth">&nbsp;Trump's&nbsp;Truth | Derniers messages | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="docs/assets/threads.png" width="18" height="18" align="absmiddle" alt="Threads">&nbsp;Threads | Publications d'un compte | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 | <img src="docs/assets/pornhub.png" width="18" height="18" align="absmiddle" alt="Pornhub">&nbsp;Pornhub | Vidéos de modèles | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest | Épingles d'un profil ou d'un tableau | `/rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}` | `/api/v1/pinterest?user=&board=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Événements nouveaux ou tendance | `/rss/polymarket/new`, `/rss/polymarket/hot` | `/api/v1/polymarket?feed=new\|hot` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Cotes d'un événement | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Activité d'un portefeuille | `/rss/polymarket/user/{address}` | `/api/v1/polymarket?feed=user&address=` |
-| <img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX DO | Sujets du forum (récents / top / populaires / catégorie / tag) | `/rss/linuxdo`, `/rss/linuxdo/top`, `/rss/linuxdo/hot`, `/rss/linuxdo/c/{slug}/{id}`, `/rss/linuxdo/tag/{tag}` | `/api/v1/linuxdo?feed=` |
+| <img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX&nbsp;DO | Sujets du forum (récents / top / populaires / catégorie / tag) | `/rss/linuxdo`, `/rss/linuxdo/top`, `/rss/linuxdo/hot`, `/rss/linuxdo/c/{slug}/{id}`, `/rss/linuxdo/tag/{tag}` | `/api/v1/linuxdo?feed=` |
 | <img src="docs/assets/reddit.png" width="18" height="18" align="absmiddle" alt="Reddit">&nbsp;Reddit | Liste d'un subreddit | `/rss/reddit/{sub}` | `/api/v1/reddit?sub=` |
 
 Les paramètres, les sources et les limites sont dans **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
