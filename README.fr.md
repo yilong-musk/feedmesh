@@ -10,7 +10,7 @@ Rassemble le contenu de plusieurs plateformes en RSS : auto-hébergé, un seul b
 
 ## Plateformes prises en charge
 
-| Plateforme&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Contenu | RSS | JSON |
+| Plateforme&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Contenu | RSS | JSON |
 |---|---|---|---|
 | <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Fil d'un compte | `/rss/user/{uid}`, `/rss/domain/{name}` | `/api/v1/feed?uid=` |
 | <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Recherches tendances en temps réel | `/rss/hot` | `/api/v1/hot` |

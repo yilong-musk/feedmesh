@@ -12,7 +12,7 @@
 
 <table>
   <thead>
-    <tr><th width="136">플랫폼</th><th>내용</th><th>RSS</th><th>JSON</th></tr>
+    <tr><th width="165">플랫폼</th><th>내용</th><th>RSS</th><th>JSON</th></tr>
   </thead>
   <tbody>
     <tr><td><img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo</td><td>계정 타임라인</td><td><code>/rss/user/{uid}</code>, <code>/rss/domain/{name}</code></td><td><code>/api/v1/feed?uid=</code></td></tr>
