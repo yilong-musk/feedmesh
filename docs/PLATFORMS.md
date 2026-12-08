@@ -27,6 +27,7 @@
 | <img src="assets/trumpstruth.png" width="20" height="20" align="absmiddle" alt="Trump's Truth"> **Trump's Truth** | Latest posts | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="assets/threads.png" width="20" height="20" align="absmiddle" alt="Threads"> **Threads** | User posts | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 | <img src="assets/pornhub.png" width="20" height="20" align="absmiddle" alt="Pornhub"> **Pornhub** | Model videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
+| <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Releases / commits / activity | `/rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}` | `/api/v1/github?feed=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -480,6 +481,27 @@ Official site <https://www.pornhub.com> · Data source: the public model listing
 - Content is adult; subscribe only where that is appropriate.
 - Parameters: `limit` 1–99, `refresh=1`.
 - Cache: fresh for 30 minutes. `429` returns `RATE_LIMITED`, a 403/401 or a login wall returns `UPSTREAM_BLOCKED`, and a page without cards returns `UPSTREAM_UNAVAILABLE`.
+
+---
+
+## <img src="assets/github.png" width="28" height="28" align="absmiddle" alt="GitHub"> GitHub
+
+Official site <https://github.com> · Data source: GitHub's public Atom feeds (`/{owner}/{repo}/releases.atom`, `/{owner}/{repo}/commits/{ref}.atom`, `/{user}.atom`). No account, token, API key or browser.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Releases | `/rss/github/{owner}/{repo}/releases`, `.xml` | `/api/v1/github?feed=releases&owner=&repo=` | 20 | 30 | 10 minutes |
+| Commits | `/rss/github/{owner}/{repo}/commits[/{ref}]`, `.xml` | `/api/v1/github?feed=commits&owner=&repo=&ref=` | 20 | 30 | 10 minutes |
+| User activity | `/rss/github/{user}`, `.xml` | `/api/v1/github?feed=activity&user=` | 20 | 30 | 10 minutes |
+
+- GitHub serves one page per Atom feed and ignores `?page=`: about 10 releases, 20 commits and 30 activity entries. There is no history and no pagination.
+- `{ref}` may contain slashes (`release/v1.2`) and is escaped per segment; it defaults to the repository's default branch. `{user}` accepts a bare name, `@handle` or a `github.com` profile URL.
+- Issues, pull requests and discussions publish no Atom feed (the paths answer 406 or 404), so they are not supported. Reading them needs the REST API, whose anonymous budget of 60 requests per hour would break the token-free design for more than one subscription.
+- `extra.kind` is `releases`, `commits` or `activity`; `extra.tag`, `extra.sha`, `extra.ref` and `extra.verb` carry the kind-specific value.
+- Parameters: `limit` 1–30, `refresh=1`.
+- Cache: fresh for 10 minutes; the last good result is kept for six hours.
+- A missing repository or user returns `USER_NOT_FOUND`; a malformed owner, repository, ref or user returns `BAD_REQUEST`; a `429` returns `RATE_LIMITED`; a 403 returns `UPSTREAM_BLOCKED`.
+- The activity feed is the whole public stream (pushes, stars, pull requests, deletions) and cannot be filtered to one repository.
 
 ---
 

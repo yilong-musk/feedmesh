@@ -15,6 +15,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/cache"
 	"github.com/yilong-musk/feedmesh/internal/cachekey"
 	"github.com/yilong-musk/feedmesh/internal/douyin"
+	"github.com/yilong-musk/feedmesh/internal/github"
 	"github.com/yilong-musk/feedmesh/internal/guard"
 	"github.com/yilong-musk/feedmesh/internal/linuxdo"
 	"github.com/yilong-musk/feedmesh/internal/logx"
@@ -125,6 +126,7 @@ type Clients struct {
 	TrumpTruth TrumpTruthFeed
 	Threads    ThreadsProfile
 	Pornhub    PornhubModel
+	GitHub     *github.Client
 }
 
 type Service struct {

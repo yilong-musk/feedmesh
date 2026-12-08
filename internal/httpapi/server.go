@@ -107,6 +107,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/trumpstruth.xml", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/threads/{user}", s.getOnly(s.handleThreads))
 	mux.HandleFunc("/rss/pornhub/{model}", s.getOnly(s.handlePornhub))
+	mux.HandleFunc("/rss/github/{owner}/{repo}/releases", s.getOnly(s.handleGitHubReleases))
+	mux.HandleFunc("/rss/github/{owner}/{repo}/releases.xml", s.getOnly(s.handleGitHubReleases))
+	mux.HandleFunc("/rss/github/{owner}/{repo}/commits", s.getOnly(s.handleGitHubCommits))
+	mux.HandleFunc("/rss/github/{owner}/{repo}/commits.xml", s.getOnly(s.handleGitHubCommits))
+	mux.HandleFunc("/rss/github/{owner}/{repo}/commits/{ref...}", s.getOnly(s.handleGitHubCommits))
+	mux.HandleFunc("/rss/github/{user}", s.getOnly(s.handleGitHubActivity))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -144,6 +150,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/trumpstruth", s.getOnly(s.handleAPITrumpTruth))
 	mux.HandleFunc("/api/v1/threads", s.getOnly(s.handleAPIThreads))
 	mux.HandleFunc("/api/v1/pornhub", s.getOnly(s.handleAPIPornhub))
+	mux.HandleFunc("/api/v1/github", s.getOnly(s.handleAPIGitHub))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -915,6 +922,74 @@ func (s *Server) handleAPIPornhub(w http.ResponseWriter, r *http.Request) {
 		meta = map[string]any{"model": f.UID}
 	}
 	s.serveJSON(w, "pornhub", f, err, meta)
+}
+
+// ---------------------------------------------------------------------- GitHub
+
+// handleGitHubReleases renders one repository release feed as RSS.
+func (s *Server) handleGitHubReleases(w http.ResponseWriter, r *http.Request) {
+	owner := strings.TrimSpace(r.PathValue("owner"))
+	repo := strings.TrimSpace(r.PathValue("repo"))
+	limit := limitParam(r, feed.DefaultGitHubLimit, feed.MaxGitHubLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetGitHubReleases(r.Context(), owner, repo, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.GitHubTTL().Seconds()))
+}
+
+// handleGitHubCommits renders a commit feed; an optional path segment selects
+// a branch or tag and may itself contain slashes.
+func (s *Server) handleGitHubCommits(w http.ResponseWriter, r *http.Request) {
+	owner := strings.TrimSpace(r.PathValue("owner"))
+	repo := strings.TrimSpace(r.PathValue("repo"))
+	ref := strings.TrimSuffix(strings.TrimSpace(r.PathValue("ref")), ".xml")
+	limit := limitParam(r, feed.DefaultGitHubLimit, feed.MaxGitHubLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetGitHubCommits(r.Context(), owner, repo, ref, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.GitHubTTL().Seconds()))
+}
+
+// handleGitHubActivity renders one user's public activity feed.
+func (s *Server) handleGitHubActivity(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSuffix(strings.TrimSpace(r.PathValue("user")), ".xml")
+	limit := limitParam(r, feed.DefaultGitHubLimit, feed.MaxGitHubLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetGitHubActivity(r.Context(), user, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.GitHubTTL().Seconds()))
+}
+
+// handleAPIGitHub serves the same three feeds in the unified JSON envelope.
+// feed=releases|commits|activity selects one; releases and commits read
+// owner/repo (and an optional ref), activity reads user.
+func (s *Server) handleAPIGitHub(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	kind := strings.TrimSpace(q.Get("feed"))
+	limit := limitParam(r, feed.DefaultGitHubLimit, feed.MaxGitHubLimit)
+	refresh := refreshParam(r)
+
+	meta := map[string]any{"kind": kind}
+	var f *feed.Feed
+	var err error
+	switch kind {
+	case "", "releases":
+		meta["kind"] = "releases"
+		meta["owner"] = strings.TrimSpace(q.Get("owner"))
+		meta["repo"] = strings.TrimSpace(q.Get("repo"))
+		f, err = s.cfg.Service.GetGitHubReleases(r.Context(), q.Get("owner"), q.Get("repo"), limit, refresh)
+	case "commits":
+		ref := strings.TrimSpace(q.Get("ref"))
+		meta["owner"] = strings.TrimSpace(q.Get("owner"))
+		meta["repo"] = strings.TrimSpace(q.Get("repo"))
+		if ref != "" {
+			meta["ref"] = ref
+		}
+		f, err = s.cfg.Service.GetGitHubCommits(r.Context(), q.Get("owner"), q.Get("repo"), ref, limit, refresh)
+	case "activity":
+		meta["user"] = strings.TrimSpace(q.Get("user"))
+		f, err = s.cfg.Service.GetGitHubActivity(r.Context(), q.Get("user"), limit, refresh)
+	default:
+		err = apperr.New(apperr.CodeBadRequest, 0, "unknown github feed %q", kind)
+	}
+	s.serveJSON(w, "github", f, err, meta)
 }
 
 // ------------------------------------------------------------------- Pinterest
