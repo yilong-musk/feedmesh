@@ -29,6 +29,7 @@
 | <img src="assets/pornhub.png" width="20" height="20" align="absmiddle" alt="Pornhub"> **Pornhub** | Model videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Releases / commits / activity | `/rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}` | `/api/v1/github?feed=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Trending repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
+| <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | New / rising repositories | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -495,12 +496,15 @@ Official site <https://github.com> · Data source: GitHub's public Atom feeds (`
 | Commits | `/rss/github/{owner}/{repo}/commits[/{ref}]`, `.xml` | `/api/v1/github?feed=commits&owner=&repo=&ref=` | 20 | 30 | 10 minutes |
 | User activity | `/rss/github/{user}`, `.xml` | `/api/v1/github?feed=activity&user=` | 20 | 30 | 10 minutes |
 | Trending | `/rss/github/trending[/{period}]`, `.xml` | `/api/v1/github?feed=trending&period=&language=` | 10 | 25 | 30 minutes |
+| New repositories | `/rss/github/new`, `.xml` | `/api/v1/github?feed=new` | 10 | 30 | 30 minutes |
+| Rising repositories | `/rss/github/rising`, `.xml` | `/api/v1/github?feed=rising` | 10 | 30 | 30 minutes |
 
 - GitHub serves one page per Atom feed and ignores `?page=`: about 10 releases, 20 commits and 30 activity entries. There is no history and no pagination.
 - `{ref}` may contain slashes (`release/v1.2`) and is escaped per segment; it defaults to the repository's default branch. `{user}` accepts a bare name, `@handle` or a `github.com` profile URL.
 - Issues, pull requests and discussions publish no Atom feed (the paths answer 406 or 404), so they are not supported. Reading them needs the REST API, whose anonymous budget of 60 requests per hour would break the token-free design for more than one subscription.
 - `extra.kind` is `releases`, `commits` or `activity`; `extra.tag`, `extra.sha`, `extra.ref` and `extra.verb` carry the kind-specific value.
 - Trending reads the HTML listing (`/trending?since=daily|weekly|monthly`, optional `/trending/<language>`), keeps GitHub's ranking order, and carries 15–25 repositories. `extra.kind` is `trending`; `extra` includes `period`, `language`, `stars_today`, `stars_total`, `forks` and `contributors`. The page has no API and no feed, so a layout change fails loudly (`UPSTREAM_UNAVAILABLE`) instead of caching an empty listing.
+- `new` and `rising` use the anonymous Search API: `new` is repositories created in the last 7 days with at least 150 stars; `rising` looks back 90 days and keeps repositories at least 7 days old, 200–25,000 stars, forks ≥ max(10, 1% of stars), pushed within 10 days, sorted by average stars per day. The unauthenticated Search API allows 10 requests per minute; this service makes two per cache lifetime and keeps six hours of last-good data.
 - Parameters: `limit` 1–30 (trending 1–25), `refresh=1`.
 - Cache: fresh for 10 minutes (trending 30 minutes); the last good result is kept for six hours.
 - A missing repository or user returns `USER_NOT_FOUND`; a malformed owner, repository, ref or user returns `BAD_REQUEST`; a `429` returns `RATE_LIMITED`; a 403 returns `UPSTREAM_BLOCKED`.
