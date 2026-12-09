@@ -34,6 +34,7 @@ Führt Inhalte mehrerer Plattformen zu RSS zusammen — selbst gehostet, ein sta
 | <img src="docs/assets/threads.png" width="18" height="18" align="absmiddle" alt="Threads">&nbsp;Threads | Nutzerbeiträge | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 | <img src="docs/assets/pornhub.png" width="18" height="18" align="absmiddle" alt="Pornhub">&nbsp;Pornhub | Model-Videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Trending-Repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
+| <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Neue / aufsteigende Repositories | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Releases | `/rss/github/{owner}/{repo}/releases` | `/api/v1/github?feed=releases&owner=&repo=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Commits | `/rss/github/{owner}/{repo}/commits`, `/rss/github/{owner}/{repo}/commits/{ref}` | `/api/v1/github?feed=commits&owner=&repo=&ref=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Nutzeraktivität | `/rss/github/{user}` | `/api/v1/github?feed=activity&user=` |

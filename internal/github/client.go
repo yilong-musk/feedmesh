@@ -30,6 +30,9 @@ import (
 // server, which keeps the same path shape.
 const DefaultBaseURL = "https://github.com"
 
+// DefaultAPIBaseURL is the Search API host.
+const DefaultAPIBaseURL = "https://api.github.com"
+
 // Page sizes. GitHub serves one page per feed and offers no cursor, so these
 // are hard ceilings rather than defaults the caller may raise.
 const (
@@ -73,23 +76,31 @@ var (
 // Config tunes a Client.
 type Config struct {
 	// BaseURL replaces the public host; tests and mirrors use it.
-	BaseURL   string
-	Timeout   time.Duration
-	UserAgent string
+	BaseURL string
+	// APIBaseURL replaces the Search API host; tests point it at the same
+	// fake server.
+	APIBaseURL string
+	Timeout    time.Duration
+	UserAgent  string
 }
 
-// Client reads GitHub's public Atom feeds. It is safe for concurrent use.
+// Client reads GitHub's public Atom feeds and Search API. It is safe for
+// concurrent use.
 type Client struct {
-	base string
-	ua   string
-	http *http.Client
-	now  func() time.Time
+	base    string
+	apiBase string
+	ua      string
+	http    *http.Client
+	now     func() time.Time
 }
 
 // New builds a Client with production defaults.
 func New(cfg Config) *Client {
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = DefaultBaseURL
+	}
+	if cfg.APIBaseURL == "" {
+		cfg.APIBaseURL = DefaultAPIBaseURL
 	}
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 15 * time.Second
@@ -98,10 +109,11 @@ func New(cfg Config) *Client {
 		cfg.UserAgent = userAgent
 	}
 	return &Client{
-		base: strings.TrimRight(cfg.BaseURL, "/"),
-		ua:   cfg.UserAgent,
-		http: &http.Client{Timeout: cfg.Timeout},
-		now:  time.Now,
+		base:    strings.TrimRight(cfg.BaseURL, "/"),
+		apiBase: strings.TrimRight(cfg.APIBaseURL, "/"),
+		ua:      cfg.UserAgent,
+		http:    &http.Client{Timeout: cfg.Timeout},
+		now:     time.Now,
 	}
 }
 

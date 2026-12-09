@@ -115,6 +115,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/github/trending", s.getOnly(s.handleGitHubTrending))
 	mux.HandleFunc("/rss/github/trending.xml", s.getOnly(s.handleGitHubTrending))
 	mux.HandleFunc("/rss/github/trending/{period}", s.getOnly(s.handleGitHubTrending))
+	mux.HandleFunc("/rss/github/new", s.getOnly(s.handleGitHubNew))
+	mux.HandleFunc("/rss/github/new.xml", s.getOnly(s.handleGitHubNew))
+	mux.HandleFunc("/rss/github/rising", s.getOnly(s.handleGitHubRising))
+	mux.HandleFunc("/rss/github/rising.xml", s.getOnly(s.handleGitHubRising))
 	mux.HandleFunc("/rss/github/{user}", s.getOnly(s.handleGitHubActivity))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
@@ -971,6 +975,22 @@ func (s *Server) handleGitHubTrending(w http.ResponseWriter, r *http.Request) {
 	s.serveFeed(w, r, f, err, int(feed.GitHubTrendingTTL().Seconds()))
 }
 
+// handleGitHubNew renders repositories created in the last week.
+func (s *Server) handleGitHubNew(w http.ResponseWriter, r *http.Request) {
+	limit := limitParam(r, feed.DefaultGitHubDiscoveryLimit, feed.MaxGitHubDiscoveryLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetGitHubNew(r.Context(), limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.GitHubDiscoveryTTL().Seconds()))
+}
+
+// handleGitHubRising renders young repositories gaining stars fastest per day.
+func (s *Server) handleGitHubRising(w http.ResponseWriter, r *http.Request) {
+	limit := limitParam(r, feed.DefaultGitHubDiscoveryLimit, feed.MaxGitHubDiscoveryLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetGitHubRising(r.Context(), limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.GitHubDiscoveryTTL().Seconds()))
+}
+
 // handleAPIGitHub serves the same three feeds in the unified JSON envelope.
 // feed=releases|commits|activity selects one; releases and commits read
 // owner/repo (and an optional ref), activity reads user.
@@ -1008,6 +1028,10 @@ func (s *Server) handleAPIGitHub(w http.ResponseWriter, r *http.Request) {
 			meta["language"] = language
 		}
 		f, err = s.cfg.Service.GetGitHubTrending(r.Context(), period, language, limit, refresh)
+	case "new":
+		f, err = s.cfg.Service.GetGitHubNew(r.Context(), limit, refresh)
+	case "rising":
+		f, err = s.cfg.Service.GetGitHubRising(r.Context(), limit, refresh)
 	default:
 		err = apperr.New(apperr.CodeBadRequest, 0, "unknown github feed %q", kind)
 	}

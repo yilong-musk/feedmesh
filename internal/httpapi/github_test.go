@@ -69,6 +69,11 @@ const githubTrendingHTML = `<!DOCTYPE html><html><body>
 </article>
 </body></html>`
 
+const githubSearchJSON = `{"total_count":2,"incomplete_results":false,"items":[
+{"full_name":"alpha/one","description":"First project","language":"Go","stargazers_count":1000,"forks_count":50,"archived":false,"disabled":false,"created_at":"2026-11-01T00:00:00Z","pushed_at":"2026-12-08T00:00:00Z","html_url":"https://github.com/alpha/one"},
+{"full_name":"gamma/three","description":"Steady project","language":"Rust","stargazers_count":900,"forks_count":30,"archived":false,"disabled":false,"created_at":"2026-11-01T00:00:00Z","pushed_at":"2026-12-08T00:00:00Z","html_url":"https://github.com/gamma/three"}
+]}`
+
 // newGitHubServer builds a handler whose GitHub client reads a local fake.
 func newGitHubServer(t *testing.T) http.Handler {
 	t.Helper()
@@ -82,6 +87,8 @@ func newGitHubServer(t *testing.T) http.Handler {
 			_, _ = w.Write([]byte(githubActivityXML))
 		case "/trending", "/trending/go":
 			_, _ = w.Write([]byte(githubTrendingHTML))
+		case "/search/repositories":
+			_, _ = w.Write([]byte(githubSearchJSON))
 		default:
 			http.NotFound(w, r)
 		}
@@ -93,7 +100,7 @@ func newGitHubServer(t *testing.T) http.Handler {
 		t.Fatal(err)
 	}
 	svc := feed.NewService(feed.Clients{
-		GitHub: github.New(github.Config{BaseURL: upstream.URL, Timeout: 2 * time.Second}),
+		GitHub: github.New(github.Config{BaseURL: upstream.URL, APIBaseURL: upstream.URL, Timeout: 2 * time.Second}),
 	}, c, logx.Discard(), feed.DefaultTTLs())
 	api := httpapi.New(httpapi.Config{
 		Version: "test",
@@ -286,5 +293,66 @@ func TestGitHubTrendingJSON(t *testing.T) {
 	extra := resp.Items[0].Extra
 	if extra.Kind != "trending" || extra.StarsToday != 321 || extra.StarsTotal != 12345 || extra.Forks != 678 {
 		t.Fatalf("extra = %+v", extra)
+	}
+}
+
+func TestGitHubDiscoveryRoutes(t *testing.T) {
+	h := newGitHubServer(t)
+	cases := []struct {
+		path string
+		want []string
+	}{
+		{"/rss/github/new", []string{"<title>GitHub new repositories (7 days)</title>", "<title>alpha/one</title>", "<ttl>30</ttl>"}},
+		{"/rss/github/rising", []string{"<title>GitHub rising repositories</title>", "<title>alpha/one</title>", "/day"}},
+	}
+	for _, tc := range cases {
+		rec := get(t, h, tc.path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d body=%s", tc.path, rec.Code, rec.Body.String())
+		}
+		for _, want := range tc.want {
+			if !strings.Contains(rec.Body.String(), want) {
+				t.Fatalf("%s missing %q", tc.path, want)
+			}
+		}
+	}
+}
+
+func TestGitHubDiscoveryJSON(t *testing.T) {
+	h := newGitHubServer(t)
+	for _, kind := range []string{"new", "rising"} {
+		rec := get(t, h, "/api/v1/github?feed="+kind+"&limit=1")
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d body=%s", kind, rec.Code, rec.Body.String())
+		}
+		var resp struct {
+			Provider string `json:"provider"`
+			Meta     struct {
+				Kind string `json:"kind"`
+			} `json:"meta"`
+			Items []struct {
+				Title string `json:"title"`
+				Extra struct {
+					Kind       string  `json:"kind"`
+					StarsTotal int64   `json:"stars_total"`
+					PerDay     float64 `json:"per_day"`
+				} `json:"extra"`
+			} `json:"items"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+			t.Fatal(err)
+		}
+		if resp.Provider != "github" || resp.Meta.Kind != kind {
+			t.Fatalf("%s resp = %+v", kind, resp)
+		}
+		if len(resp.Items) != 1 || resp.Items[0].Title != "alpha/one" {
+			t.Fatalf("%s items = %+v", kind, resp.Items)
+		}
+		if resp.Items[0].Extra.Kind != kind || resp.Items[0].Extra.StarsTotal != 1000 {
+			t.Fatalf("%s extra = %+v", kind, resp.Items[0].Extra)
+		}
+		if kind == "rising" && resp.Items[0].Extra.PerDay <= 0 {
+			t.Fatalf("rising per_day = %v", resp.Items[0].Extra.PerDay)
+		}
 	}
 }

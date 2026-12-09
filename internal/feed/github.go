@@ -44,6 +44,8 @@ type githubExtra struct {
 	StarsTotal   int64    `json:"stars_total,omitempty"`
 	Forks        int64    `json:"forks,omitempty"`
 	Contributors []string `json:"contributors,omitempty"`
+	AgeDays      int      `json:"age_days,omitempty"`
+	PerDay       float64  `json:"per_day,omitempty"`
 }
 
 // GitHub trending limits. The public listing carries 15-25 cards depending on
@@ -212,7 +214,149 @@ func githubTrendingHTML(repo github.TrendingRepo) string {
 	return b.String()
 }
 
-// GetGitHubReleases builds a repository release feed.
+// GitHub discovery limits. Both listings are Search API pages; the new list
+// is capped at 30 entries and the rising list is filtered before it is sorted.
+const (
+	// DefaultGitHubDiscoveryLimit is the number of repositories returned when
+	// the caller is silent.
+	DefaultGitHubDiscoveryLimit = github.SearchDefaultLimit
+	// MaxGitHubDiscoveryLimit caps one listing response.
+	MaxGitHubDiscoveryLimit = github.SearchMaxLimit
+
+	githubDiscoveryTTL = 30 * time.Minute
+)
+
+// GitHubDiscoveryTTL is the cache lifetime of one discovery listing.
+func GitHubDiscoveryTTL() time.Duration { return githubDiscoveryTTL }
+
+// GetGitHubNew builds the "created in the last week" listing.
+func (s *Service) GetGitHubNew(ctx context.Context, limit int, refresh bool) (*Feed, error) {
+	return s.getGitHubDiscovery(ctx, "new", limit, refresh, func(ctx context.Context, n int) (*github.SearchResult, error) {
+		return s.clients.GitHub.NewRepos(ctx, n)
+	})
+}
+
+// GetGitHubRising builds the "young but rising" listing.
+func (s *Service) GetGitHubRising(ctx context.Context, limit int, refresh bool) (*Feed, error) {
+	return s.getGitHubDiscovery(ctx, "rising", limit, refresh, func(ctx context.Context, n int) (*github.SearchResult, error) {
+		return s.clients.GitHub.RisingRepos(ctx, n)
+	})
+}
+
+// getGitHubDiscovery shares the cache, clamping and mapping of both listings.
+func (s *Service) getGitHubDiscovery(ctx context.Context, kind string, limit int, refresh bool,
+	fetch func(context.Context, int) (*github.SearchResult, error)) (*Feed, error) {
+
+	if s.clients.GitHub == nil {
+		return nil, &apperr.Error{Code: apperr.CodeInternal, Message: "github provider is not configured"}
+	}
+	if limit <= 0 {
+		limit = DefaultGitHubDiscoveryLimit
+	}
+	if limit > MaxGitHubDiscoveryLimit {
+		limit = MaxGitHubDiscoveryLimit
+	}
+	key := cachekey.GitHub.Key(kind)
+	res, cached, degraded, err := fetchCached(ctx, s, key, githubDiscoveryTTL, refresh,
+		func(ctx context.Context) (*github.SearchResult, error) {
+			return fetch(ctx, github.SearchMaxLimit)
+		})
+	if err != nil {
+		return nil, githubError(err, kind)
+	}
+	return githubDiscoveryFeed(res, limit, cached, degraded), nil
+}
+
+// githubDiscoveryFeed maps one Search API listing onto the unified feed model.
+func githubDiscoveryFeed(res *github.SearchResult, limit int, cached, degraded bool) *Feed {
+	if res == nil {
+		return &Feed{Items: []Item{}, Cached: cached, Degraded: degraded}
+	}
+	n := len(res.Repos)
+	if limit < n {
+		n = limit
+	}
+	items := make([]Item, 0, n)
+	for _, repo := range res.Repos[:n] {
+		link := safeURLString(repo.URL)
+		if link == "" {
+			continue
+		}
+		text := strings.TrimSpace(repo.Description)
+		if text == "" {
+			text = repo.FullName
+		}
+		extra := githubExtra{
+			Kind:       res.Kind,
+			Language:   repo.Language,
+			StarsTotal: repo.Stars,
+			Forks:      repo.Forks,
+			AgeDays:    repo.AgeDays,
+			PerDay:     repo.PerDay,
+		}
+		items = append(items, Item{
+			ID:        repo.FullName,
+			Title:     repo.FullName,
+			Text:      text,
+			HTML:      githubDiscoveryHTML(repo, res.Kind),
+			URL:       link,
+			Images:    []string{},
+			CreatedAt: repo.CreatedAt.UTC(),
+			Extra:     extra,
+		})
+	}
+	title := "GitHub new repositories (" + strconv.Itoa(github.NewWindowDays) + " days)"
+	if res.Kind == "rising" {
+		title = "GitHub rising repositories"
+	}
+	return &Feed{
+		UID:         res.Kind,
+		ScreenName:  title,
+		Description: githubDiscoveryDescription(res.Kind),
+		FetchedAt:   res.FetchedAt.UTC(),
+		Cached:      cached,
+		Degraded:    degraded,
+		TitleText:   title,
+		LinkText:    res.Link,
+		TTL:         int(githubDiscoveryTTL.Minutes()),
+		Items:       items,
+	}
+}
+
+// githubDiscoveryDescription is the channel description of one listing.
+func githubDiscoveryDescription(kind string) string {
+	if kind == "rising" {
+		return "Young GitHub repositories gaining stars fastest per day"
+	}
+	return "GitHub repositories created in the last " + strconv.Itoa(github.NewWindowDays) + " days"
+}
+
+// githubDiscoveryHTML renders one discovery card: the description, counters
+// and the repository link.
+func githubDiscoveryHTML(repo github.SearchRepo, kind string) string {
+	var b strings.Builder
+	if desc := strings.TrimSpace(repo.Description); desc != "" {
+		b.WriteString("<p>")
+		b.WriteString(EscapeXML(desc))
+		b.WriteString("</p>")
+	}
+	stats := make([]string, 0, 5)
+	if repo.Language != "" {
+		stats = append(stats, EscapeXML(repo.Language))
+	}
+	stats = append(stats, commaInt(repo.Stars)+" stars", commaInt(repo.Forks)+" forks")
+	if kind == "rising" && repo.AgeDays > 0 {
+		stats = append(stats, strconv.Itoa(repo.AgeDays)+" days old")
+		stats = append(stats, "+"+strconv.FormatFloat(repo.PerDay, 'f', 1, 64)+"/day")
+	}
+	b.WriteString("<p>")
+	b.WriteString(strings.Join(stats, " · "))
+	b.WriteString("</p>")
+	b.WriteString(`<p><a href="`)
+	b.WriteString(EscapeXML(repo.URL))
+	b.WriteString(`">View repository on GitHub</a></p>`)
+	return b.String()
+}
 func (s *Service) GetGitHubReleases(ctx context.Context, owner, repo string, limit int, refresh bool) (*Feed, error) {
 	if s.clients.GitHub == nil {
 		return nil, &apperr.Error{Code: apperr.CodeInternal, Message: "github provider is not configured"}
@@ -420,7 +564,8 @@ func githubError(err error, target string) error {
 		return &apperr.Error{Code: apperr.CodeRateLimited, Message: "github rate limited", Err: err}
 	case errors.Is(err, github.ErrBlocked):
 		return &apperr.Error{Code: apperr.CodeUpstreamBlocked, Message: "github blocked the request for " + target, Err: err}
-	case errors.Is(err, github.ErrNotAtom), errors.Is(err, github.ErrBadFeed), errors.Is(err, github.ErrUpstream):
+	case errors.Is(err, github.ErrNotAtom), errors.Is(err, github.ErrBadFeed), errors.Is(err, github.ErrUpstream),
+		errors.Is(err, github.ErrSearchUnavailable):
 		return &apperr.Error{Code: apperr.CodeUpstreamUnavailable, Message: "github feed for " + target + " is unavailable", Err: err}
 	case errors.Is(err, context.DeadlineExceeded):
 		return &apperr.Error{Code: apperr.CodeTimeout, Message: "github feed timed out", Err: err}
