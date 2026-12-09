@@ -55,6 +55,20 @@ const githubActivityXML = `<?xml version="1.0" encoding="UTF-8"?>
   </entry>
 </feed>`
 
+// githubTrendingHTML is a two-card slice of the trending listing.
+const githubTrendingHTML = `<!DOCTYPE html><html><body>
+<article class="Box-row">
+  <h2 class="h3 lh-condensed"><a href="/acme/alpha" class="Link"><span class="text-normal">acme /</span> alpha</a></h2>
+  <p class="col-9 color-fg-muted my-1 tmp-pr-4">Alpha does things</p>
+  <div class="f6 color-fg-muted mt-2">
+    <span itemprop="programmingLanguage">Go</span>
+    <a href="/acme/alpha/stargazers"><svg></svg> 12,345 </a>
+    <a href="/acme/alpha/forks"><svg></svg> 678 </a>
+    <span>321 stars today</span>
+  </div>
+</article>
+</body></html>`
+
 // newGitHubServer builds a handler whose GitHub client reads a local fake.
 func newGitHubServer(t *testing.T) http.Handler {
 	t.Helper()
@@ -66,6 +80,8 @@ func newGitHubServer(t *testing.T) http.Handler {
 			_, _ = w.Write([]byte(githubCommitXML))
 		case "/octocat.atom":
 			_, _ = w.Write([]byte(githubActivityXML))
+		case "/trending", "/trending/go":
+			_, _ = w.Write([]byte(githubTrendingHTML))
 		default:
 			http.NotFound(w, r)
 		}
@@ -204,5 +220,71 @@ func TestGitHubMissingTarget(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "USER_NOT_FOUND") {
 		t.Fatalf("body = %s", rec.Body.String())
+	}
+}
+
+func TestGitHubTrendingRoutes(t *testing.T) {
+	h := newGitHubServer(t)
+	cases := []struct {
+		path string
+		want []string
+	}{
+		{"/rss/github/trending", []string{"<title>GitHub trending (daily)</title>", "<title>acme/alpha</title>", "<ttl>30</ttl>", "+321 stars today", "12,345 stars"}},
+		{"/rss/github/trending/weekly", []string{"<title>GitHub trending (weekly)</title>"}},
+		{"/rss/github/trending/daily.xml?language=go", []string{"<title>GitHub trending (daily, go)</title>"}},
+	}
+	for _, tc := range cases {
+		rec := get(t, h, tc.path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d body=%s", tc.path, rec.Code, rec.Body.String())
+		}
+		for _, want := range tc.want {
+			if !strings.Contains(rec.Body.String(), want) {
+				t.Fatalf("%s missing %q", tc.path, want)
+			}
+		}
+	}
+}
+
+func TestGitHubTrendingJSON(t *testing.T) {
+	h := newGitHubServer(t)
+	rec := get(t, h, "/api/v1/github?feed=trending&period=weekly&language=go")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Provider string `json:"provider"`
+		Title    string `json:"title"`
+		Meta     struct {
+			Kind     string `json:"kind"`
+			Period   string `json:"period"`
+			Language string `json:"language"`
+		} `json:"meta"`
+		Items []struct {
+			Title string `json:"title"`
+			Extra struct {
+				Kind       string `json:"kind"`
+				Period     string `json:"period"`
+				StarsToday int64  `json:"stars_today"`
+				StarsTotal int64  `json:"stars_total"`
+				Forks      int64  `json:"forks"`
+			} `json:"extra"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp.Provider != "github" || resp.Title != "GitHub trending (weekly, go)" {
+		t.Fatalf("resp = %+v", resp)
+	}
+	if resp.Meta.Kind != "trending" || resp.Meta.Period != "weekly" || resp.Meta.Language != "go" {
+		t.Fatalf("meta = %+v", resp.Meta)
+	}
+	if len(resp.Items) != 1 || resp.Items[0].Title != "acme/alpha" {
+		t.Fatalf("items = %+v", resp.Items)
+	}
+	extra := resp.Items[0].Extra
+	if extra.Kind != "trending" || extra.StarsToday != 321 || extra.StarsTotal != 12345 || extra.Forks != 678 {
+		t.Fatalf("extra = %+v", extra)
 	}
 }

@@ -302,21 +302,23 @@ curl -s 'http://127.0.0.1:3000/rss/pornhub/riley-reid?limit=10'
 - `link`/`guid` is `https://www.pornhub.com/view_video.php?viewkey=<id>`. The thumbnail is in `images` and `video.thumbnail`; duration and views are `video.duration_ms` and `video.views`. Cards have no publish date, so every item carries the fetch time.
 - An unknown slug redirects to the trending page upstream; feedmesh answers `USER_NOT_FOUND` (404) instead of returning those videos. A malformed slug is `BAD_REQUEST` (400). `429` is `RATE_LIMITED`, a 403 or login wall is `UPSTREAM_BLOCKED` (502), and a page without cards is `UPSTREAM_UNAVAILABLE` (504).
 
-### `GET /rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}`
+### `GET /rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}`, `/rss/github/trending[/{period}]`
 
-GitHub releases, commits and public user activity, read from GitHub's public Atom feeds. No account, token or API key is involved.
+GitHub releases, commits, public user activity and the trending listing. Releases, commits and activity come from GitHub's public Atom feeds; trending has no API or feed, so its HTML listing is parsed. No account, token or API key is involved.
 
 ```bash
 curl -s 'http://127.0.0.1:3000/rss/github/yilong-musk/feedmesh/releases'
 curl -s 'http://127.0.0.1:3000/rss/github/yilong-musk/feedmesh/commits/main'
 curl -s 'http://127.0.0.1:3000/rss/github/yilong-musk'
+curl -s 'http://127.0.0.1:3000/rss/github/trending?language=go'
 ```
 
 - `{owner}` and `{repo}` follow GitHub's name rules. `{ref}` is a branch or tag and may contain slashes (`release/v1.2`); an omitted ref means the repository's default branch. `{user}` accepts a bare name, `@handle` or a `github.com` profile URL.
 - One page per feed and no pagination: about 10 releases, 20 commits and 30 activity entries. A larger `limit` is clamped to the page size.
 - Cached for 10 minutes, `Cache-Control: max-age=600`; the last good result is kept for six hours.
 - `link`/`guid` is the GitHub page (`/releases/tag/<tag>`, `/commit/<sha>`, or the activity target). `extra.kind` is `releases`, `commits` or `activity`; `extra.tag`, `extra.sha`, `extra.ref` and `extra.verb` carry the kind-specific value.
-- A missing repository or user returns `USER_NOT_FOUND` (404). A malformed owner, repository, ref or user returns `BAD_REQUEST` (400). A path without an Atom feed returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED` and a 403 `UPSTREAM_BLOCKED`.
+- `trending` reads `/trending?since=daily|weekly|monthly` (default `daily`) and accepts `?language=<name>` (`go`, `c++`, …). The listing carries 15–25 repositories, keeps GitHub's ranking order, and is cached for 30 minutes. `extra.kind` is `trending`, and `extra` carries `period`, `language` (of the repository), `stars_today`, `stars_total`, `forks` and `contributors`.
+- A missing repository or user returns `USER_NOT_FOUND` (404). A malformed owner, repository, ref, user, period or language returns `BAD_REQUEST` (400). A path without an Atom feed, or a trending page whose layout cannot be parsed, returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED` and a 403 `UPSTREAM_BLOCKED`.
 - The activity feed is the whole public activity stream (pushes, stars, pull requests, deletions) and cannot be filtered to one repository.
 
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
