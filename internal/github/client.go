@@ -359,12 +359,23 @@ func (c *Client) Activity(ctx context.Context, user string, limit int) (*Result,
 
 // get fetches one Atom path and maps the status onto a provider error.
 func (c *Client) get(ctx context.Context, path string) ([]byte, error) {
+	return c.fetch(ctx, path, "application/atom+xml, application/xml;q=0.9, */*;q=0.8")
+}
+
+// getHTML fetches one HTML page (the trending listing) with the same status
+// mapping as get.
+func (c *Client) getHTML(ctx context.Context, path string) ([]byte, error) {
+	return c.fetch(ctx, path, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
+}
+
+// fetch performs one GET and maps the status onto a provider error.
+func (c *Client) fetch(ctx context.Context, path, accept string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+path, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", c.ua)
-	req.Header.Set("Accept", "application/atom+xml, application/xml;q=0.9, */*;q=0.8")
+	req.Header.Set("Accept", accept)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("github request failed: %w", err)
