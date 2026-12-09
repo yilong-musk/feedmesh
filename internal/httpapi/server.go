@@ -112,6 +112,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/github/{owner}/{repo}/commits", s.getOnly(s.handleGitHubCommits))
 	mux.HandleFunc("/rss/github/{owner}/{repo}/commits.xml", s.getOnly(s.handleGitHubCommits))
 	mux.HandleFunc("/rss/github/{owner}/{repo}/commits/{ref...}", s.getOnly(s.handleGitHubCommits))
+	mux.HandleFunc("/rss/github/trending", s.getOnly(s.handleGitHubTrending))
+	mux.HandleFunc("/rss/github/trending.xml", s.getOnly(s.handleGitHubTrending))
+	mux.HandleFunc("/rss/github/trending/{period}", s.getOnly(s.handleGitHubTrending))
 	mux.HandleFunc("/rss/github/{user}", s.getOnly(s.handleGitHubActivity))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
@@ -957,6 +960,17 @@ func (s *Server) handleGitHubActivity(w http.ResponseWriter, r *http.Request) {
 	s.serveFeed(w, r, f, err, int(feed.GitHubTTL().Seconds()))
 }
 
+// handleGitHubTrending renders the trending listing; the period segment is
+// optional and the language comes from ?language=.
+func (s *Server) handleGitHubTrending(w http.ResponseWriter, r *http.Request) {
+	period := strings.TrimSuffix(strings.TrimSpace(r.PathValue("period")), ".xml")
+	language := strings.TrimSpace(r.URL.Query().Get("language"))
+	limit := limitParam(r, feed.DefaultGitHubTrendingLimit, feed.MaxGitHubTrendingLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetGitHubTrending(r.Context(), period, language, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.GitHubTrendingTTL().Seconds()))
+}
+
 // handleAPIGitHub serves the same three feeds in the unified JSON envelope.
 // feed=releases|commits|activity selects one; releases and commits read
 // owner/repo (and an optional ref), activity reads user.
@@ -986,6 +1000,14 @@ func (s *Server) handleAPIGitHub(w http.ResponseWriter, r *http.Request) {
 	case "activity":
 		meta["user"] = strings.TrimSpace(q.Get("user"))
 		f, err = s.cfg.Service.GetGitHubActivity(r.Context(), q.Get("user"), limit, refresh)
+	case "trending":
+		period := strings.TrimSpace(q.Get("period"))
+		language := strings.TrimSpace(q.Get("language"))
+		meta["period"] = period
+		if language != "" {
+			meta["language"] = language
+		}
+		f, err = s.cfg.Service.GetGitHubTrending(r.Context(), period, language, limit, refresh)
 	default:
 		err = apperr.New(apperr.CodeBadRequest, 0, "unknown github feed %q", kind)
 	}

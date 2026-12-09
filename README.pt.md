@@ -33,6 +33,7 @@ Reúne conteúdo de várias plataformas em RSS — autoalojado, um único binár
 | <img src="docs/assets/trumpstruth.png" width="18" height="18" align="absmiddle" alt="Trump's Truth">&nbsp;Trump's&nbsp;Truth | Publicações recentes | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="docs/assets/threads.png" width="18" height="18" align="absmiddle" alt="Threads">&nbsp;Threads | Publicações de um utilizador | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 | <img src="docs/assets/pornhub.png" width="18" height="18" align="absmiddle" alt="Pornhub">&nbsp;Pornhub | Vídeos de modelos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
+| <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Repositórios em destaque | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Releases | `/rss/github/{owner}/{repo}/releases` | `/api/v1/github?feed=releases&owner=&repo=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Commits | `/rss/github/{owner}/{repo}/commits`, `/rss/github/{owner}/{repo}/commits/{ref}` | `/api/v1/github?feed=commits&owner=&repo=&ref=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Atividade do utilizador | `/rss/github/{user}` | `/api/v1/github?feed=activity&user=` |

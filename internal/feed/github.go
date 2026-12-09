@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -29,13 +30,186 @@ const (
 func GitHubTTL() time.Duration { return githubTTL }
 
 // githubExtra is the provider-specific item metadata published under
-// item.extra. Kind tells releases, commits and activity entries apart.
+// item.extra. Kind tells releases, commits, activity and trending entries
+// apart.
 type githubExtra struct {
-	Kind string `json:"kind"`
-	Tag  string `json:"tag,omitempty"`
-	SHA  string `json:"sha,omitempty"`
-	Ref  string `json:"ref,omitempty"`
-	Verb string `json:"verb,omitempty"`
+	Kind         string   `json:"kind"`
+	Tag          string   `json:"tag,omitempty"`
+	SHA          string   `json:"sha,omitempty"`
+	Ref          string   `json:"ref,omitempty"`
+	Verb         string   `json:"verb,omitempty"`
+	Period       string   `json:"period,omitempty"`
+	Language     string   `json:"language,omitempty"`
+	StarsToday   int64    `json:"stars_today,omitempty"`
+	StarsTotal   int64    `json:"stars_total,omitempty"`
+	Forks        int64    `json:"forks,omitempty"`
+	Contributors []string `json:"contributors,omitempty"`
+}
+
+// GitHub trending limits. The public listing carries 15-25 cards depending on
+// the period and language, and it has no pagination, so 25 is the ceiling.
+const (
+	// DefaultGitHubTrendingLimit is the number of repositories returned when
+	// the caller is silent.
+	DefaultGitHubTrendingLimit = github.DefaultTrendingLimit
+	// MaxGitHubTrendingLimit is the widest answer: one full listing.
+	MaxGitHubTrendingLimit = github.MaxTrendingLimit
+
+	githubTrendingTTL = 30 * time.Minute
+)
+
+// GitHubTrendingTTL is the cache lifetime of one trending listing.
+func GitHubTrendingTTL() time.Duration { return githubTrendingTTL }
+
+// GetGitHubTrending builds a trending listing for one period, optionally
+// filtered to one language.
+func (s *Service) GetGitHubTrending(ctx context.Context, period, language string, limit int, refresh bool) (*Feed, error) {
+	if s.clients.GitHub == nil {
+		return nil, &apperr.Error{Code: apperr.CodeInternal, Message: "github provider is not configured"}
+	}
+	period, err := github.NormalizePeriod(period)
+	if err != nil {
+		return nil, githubError(err, "period")
+	}
+	language, err = github.NormalizeLanguage(language)
+	if err != nil {
+		return nil, githubError(err, "language")
+	}
+	if limit <= 0 {
+		limit = DefaultGitHubTrendingLimit
+	}
+	if limit > MaxGitHubTrendingLimit {
+		limit = MaxGitHubTrendingLimit
+	}
+
+	key := cachekey.GitHub.Key("trending", period+"@"+strings.ToLower(language))
+	res, cached, degraded, err := fetchCached(ctx, s, key, githubTrendingTTL, refresh,
+		func(ctx context.Context) (*github.TrendingResult, error) {
+			// Read the full listing so a narrow first request cannot pin the
+			// cache at that width.
+			return s.clients.GitHub.Trending(ctx, period, language, github.MaxTrendingLimit)
+		})
+	if err != nil {
+		return nil, githubError(err, "trending "+period)
+	}
+	return githubTrendingFeed(res, limit, cached, degraded), nil
+}
+
+// githubTrendingFeed maps one listing onto the unified feed model. The page
+// order is GitHub's own ranking and is preserved.
+func githubTrendingFeed(res *github.TrendingResult, limit int, cached, degraded bool) *Feed {
+	if res == nil {
+		return &Feed{Items: []Item{}, Cached: cached, Degraded: degraded}
+	}
+	n := len(res.Repos)
+	if limit < n {
+		n = limit
+	}
+	items := make([]Item, 0, n)
+	for _, repo := range res.Repos[:n] {
+		link := safeURLString(repo.URL)
+		if link == "" {
+			continue
+		}
+		text := strings.TrimSpace(repo.Description)
+		if text == "" {
+			text = repo.FullName()
+		}
+		items = append(items, Item{
+			ID:        repo.FullName(),
+			Title:     repo.FullName(),
+			Text:      text,
+			HTML:      githubTrendingHTML(repo),
+			URL:       link,
+			Images:    []string{},
+			CreatedAt: res.FetchedAt.UTC(),
+			Extra: githubExtra{
+				Kind:         "trending",
+				Period:       res.Period,
+				Language:     repo.Language,
+				StarsToday:   repo.StarsToday,
+				StarsTotal:   repo.Stars,
+				Forks:        repo.Forks,
+				Contributors: repo.Contributors,
+			},
+		})
+	}
+	title := "GitHub trending (" + res.Period
+	if res.Language != "" {
+		title += ", " + res.Language
+	}
+	title += ")"
+	return &Feed{
+		UID:         "trending/" + res.Period + "/" + strings.ToLower(res.Language),
+		ScreenName:  title,
+		Description: "Repositories trending on GitHub (" + res.Period + ")",
+		FetchedAt:   res.FetchedAt.UTC(),
+		Cached:      cached,
+		Degraded:    degraded,
+		TitleText:   title,
+		LinkText:    res.Link,
+		TTL:         int(githubTrendingTTL.Minutes()),
+		Items:       items,
+	}
+}
+
+// commaInt formats a counter with thousands separators the way GitHub does.
+func commaInt(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	if n < 1000 {
+		return s
+	}
+	first := len(s) % 3
+	if first == 0 {
+		first = 3
+	}
+	var b strings.Builder
+	b.WriteString(s[:first])
+	for i := first; i < len(s); i += 3 {
+		b.WriteByte(',')
+		b.WriteString(s[i : i+3])
+	}
+	return b.String()
+}
+
+// githubTrendingHTML renders one trending card: the description, the language
+// and counters, the contributors and a link to the repository.
+func githubTrendingHTML(repo github.TrendingRepo) string {
+	var b strings.Builder
+	if desc := strings.TrimSpace(repo.Description); desc != "" {
+		b.WriteString("<p>")
+		b.WriteString(EscapeXML(desc))
+		b.WriteString("</p>")
+	}
+	stats := make([]string, 0, 4)
+	if repo.Language != "" {
+		stats = append(stats, EscapeXML(repo.Language))
+	}
+	if repo.StarsToday > 0 {
+		stats = append(stats, "+"+commaInt(repo.StarsToday)+" stars today")
+	}
+	stats = append(stats, commaInt(repo.Stars)+" stars", commaInt(repo.Forks)+" forks")
+	b.WriteString("<p>")
+	b.WriteString(strings.Join(stats, " · "))
+	b.WriteString("</p>")
+	if len(repo.Contributors) > 0 {
+		b.WriteString("<p>Built by ")
+		for i, name := range repo.Contributors {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(`<a href="https://github.com/`)
+			b.WriteString(EscapeXML(name))
+			b.WriteString(`">`)
+			b.WriteString(EscapeXML(name))
+			b.WriteString("</a>")
+		}
+		b.WriteString("</p>")
+	}
+	b.WriteString(`<p><a href="`)
+	b.WriteString(EscapeXML(repo.URL))
+	b.WriteString(`">View repository on GitHub</a></p>`)
+	return b.String()
 }
 
 // GetGitHubReleases builds a repository release feed.
@@ -237,7 +411,8 @@ func githubError(err error, target string) error {
 	}
 	switch {
 	case errors.Is(err, github.ErrInvalidOwner), errors.Is(err, github.ErrInvalidRepo),
-		errors.Is(err, github.ErrInvalidUser), errors.Is(err, github.ErrInvalidRef):
+		errors.Is(err, github.ErrInvalidUser), errors.Is(err, github.ErrInvalidRef),
+		errors.Is(err, github.ErrInvalidPeriod), errors.Is(err, github.ErrInvalidLanguage):
 		return &apperr.Error{Code: apperr.CodeBadRequest, Message: fmt.Sprintf("invalid github target %q", target), Err: err}
 	case errors.Is(err, github.ErrNotFound):
 		return &apperr.Error{Code: apperr.CodeUserNotFound, Message: "github target " + target + " not found", Err: err}
