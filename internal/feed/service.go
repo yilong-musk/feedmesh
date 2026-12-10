@@ -14,6 +14,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/bilibili"
 	"github.com/yilong-musk/feedmesh/internal/cache"
 	"github.com/yilong-musk/feedmesh/internal/cachekey"
+	"github.com/yilong-musk/feedmesh/internal/douban"
 	"github.com/yilong-musk/feedmesh/internal/douyin"
 	"github.com/yilong-musk/feedmesh/internal/github"
 	"github.com/yilong-musk/feedmesh/internal/guard"
@@ -135,6 +136,7 @@ type Clients struct {
 	Metacritic     *metacritic.Client
 	RottenTomatoes *rottentomatoes.Client
 	IMDb           *imdb.Client
+	Douban         *douban.Client
 }
 
 type Service struct {

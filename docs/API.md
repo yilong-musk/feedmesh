@@ -395,6 +395,25 @@ curl -s 'http://127.0.0.1:3000/api/v1/imdb?q=dune%20part%20two'
 - `extra.tconst`, `rating`, `votes`, `prev_rating`, `prev_votes`, `baseline`.
 - A malformed id returns `BAD_REQUEST` (400); an id missing from the dataset returns `USER_NOT_FOUND` (404); a dataset failure returns `UPSTREAM_UNAVAILABLE` (504).
 
+### `GET /rss/douban/{movie|book|music}/{id}`
+
+One Douban subject's short comments (default) or long reviews, read from the mobile rexxar API. No account, API key or cookie is involved.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/douban/movie/35593344'
+curl -s 'http://127.0.0.1:3000/rss/douban/movie/35593344?type=review'
+curl -s 'http://127.0.0.1:3000/rss/douban/book/1084336'
+curl -s 'http://127.0.0.1:3000/rss/douban/search/%E5%B0%8F%E7%8E%8B%E5%AD%90?kind=book'
+```
+
+- `{kind}` is `movie`, `book` or `music`; `{id}` is the numeric subject id from the Douban URL.
+- `?type=comment` (default) serves short comments from `/interests`; `?type=review` serves long reviews from `/reviews`.
+- The API requires `Referer: https://m.douban.com/`; without it every call returns 400 `invalid_request_1284`. The client always sends it.
+- The long-review page is capped at 20 items; a larger `count` returns an empty list. Short comments accept up to 50.
+- Cached for 10 minutes, `Cache-Control: max-age=600`; the last good result is kept for six hours.
+- `title` is the review title (or `author：excerpt` for a short comment). `extra.kind`, `extra.subject_id`, `extra.reviews`, `extra.rating` (raw 1–5), `extra.rating_scale`, `extra.subject_rating` (0–10), `extra.author`, `extra.ip_location`, `extra.status`, `extra.comments_count` and `extra.useful_count`.
+- A missing subject returns `USER_NOT_FOUND` (404); a malformed kind, id or type returns `BAD_REQUEST` (400); an API rejection or transport failure returns `UPSTREAM_UNAVAILABLE` (504).
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.

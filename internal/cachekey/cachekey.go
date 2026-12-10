@@ -51,6 +51,7 @@ var (
 	Metacritic     = register("metacritic")
 	RottenTomatoes = register("rottentomatoes")
 	IMDb           = register("imdb")
+	Douban         = register("douban")
 )
 
 // All returns every registered namespace.
