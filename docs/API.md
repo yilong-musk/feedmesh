@@ -322,6 +322,25 @@ curl -s 'http://127.0.0.1:3000/rss/github/trending?language=go'
 - A missing repository or user returns `USER_NOT_FOUND` (404). A malformed owner, repository, ref, user, period or language returns `BAD_REQUEST` (400). A path without an Atom feed, or a trending page whose layout cannot be parsed, returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED` and a 403 `UPSTREAM_BLOCKED`.
 - The activity feed is the whole public activity stream (pushes, stars, pull requests, deletions) and cannot be filtered to one repository.
 
+### `GET /rss/letterboxd/{user}`
+
+One member's public Letterboxd stream: reviews, watches and lists, read from the official RSS feed (`/{user}/rss/`). No account, cookie, token or browser is involved.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/letterboxd/davidehrlich?limit=10'
+curl -s 'http://127.0.0.1:3000/rss/letterboxd/davidehrlich?filter=review'
+curl -s 'http://127.0.0.1:3000/api/v1/letterboxd?user=davidehrlich&filter=list'
+```
+
+- `{user}` is a Letterboxd handle (letters, digits, `_`, `-`, at most 30 characters).
+- One RSS page carries at most 100 entries and there is no pagination; 100 is both the default ceiling and the maximum. The page usually reaches back to the member's first entry.
+- The stream mixes three kinds: `review` (a diary entry with text and/or a rating), `watch` (a diary entry without text) and `list`. `?filter=review|watch|list` narrows the answer locally; a filtered page can be shorter than `limit`.
+- Cached for 10 minutes, `Cache-Control: max-age=600`; the last good result is kept for six hours and served with `X-Feedmesh-Degraded: 1` when the upstream read fails.
+- `link`/`guid` is the member's page for the entry. `title` is the film and year with the score (`Dune: Part Three (2026) — ★★½`) or the list name. `extra.kind` is `review`, `watch` or `list`; `extra.film_title`, `extra.film_year`, `extra.rating` (half stars), `extra.liked`, `extra.rewatch`, `extra.watched_date` and `extra.movie_id` carry the diary metadata; a list has none of them.
+- The review body carries the poster as its first image; a bare watch has no text but still carries the poster.
+- Only `/{user}/rss/` is reachable anonymously: the profile pages and the diary, watchlist, films, lists and reviews feed variants answer with a Cloudflare challenge (403), so the provider never parses HTML.
+- A missing member returns `USER_NOT_FOUND` (404); a malformed handle returns `BAD_REQUEST` (400); a `403` returns `UPSTREAM_BLOCKED`; a `429` returns `RATE_LIMITED`.
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.

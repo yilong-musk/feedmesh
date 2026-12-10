@@ -1,0 +1,323 @@
+// Package letterboxd reads one member's public Letterboxd RSS feed.
+//
+// Letterboxd exposes exactly one anonymous endpoint: /{user}/rss/. The member
+// pages and the narrower feed variants (diary, watchlist, films, lists,
+// reviews) answer with a Cloudflare challenge, so this client never parses
+// HTML: every field comes from the RSS document. One page carries at most 100
+// entries and the feed has no pagination.
+package letterboxd
+
+import (
+	"context"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// DefaultBaseURL is Letterboxd's public origin.
+const DefaultBaseURL = "https://letterboxd.com"
+
+// Feed bounds. One RSS page carries at most 100 entries and there is no way to
+// ask for more, so 100 is both the default read width and the ceiling.
+const (
+	// DefaultLimit is the number of entries returned when the caller is silent.
+	DefaultLimit = 20
+	// MaxLimit is one full RSS page.
+	MaxLimit = 100
+)
+
+// userAgent is a desktop browser string: the RSS endpoint is served to feed
+// readers too, but a browser UA keeps the request indistinguishable from an
+// ordinary subscription.
+const userAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+// Provider errors.
+var (
+	// ErrInvalidUser reports a username that is not a Letterboxd handle.
+	ErrInvalidUser = errors.New("letterboxd: invalid user")
+	// ErrUserNotFound reports a 404 from the profile feed.
+	ErrUserNotFound = errors.New("letterboxd: user not found")
+	// ErrBlocked reports a Cloudflare challenge instead of the feed.
+	ErrBlocked = errors.New("letterboxd: blocked by cloudflare")
+	// ErrRateLimited reports a 429 from the upstream.
+	ErrRateLimited = errors.New("letterboxd: rate limited")
+	// ErrBadFeed reports a document that is not the expected RSS feed.
+	ErrBadFeed = errors.New("letterboxd: unexpected feed")
+	// ErrUpstream reports a 5xx or a transport failure.
+	ErrUpstream = errors.New("letterboxd: upstream error")
+)
+
+// Config carries the client's endpoint and deadline.
+type Config struct {
+	// BaseURL overrides Letterboxd's origin; tests point it at a local server.
+	BaseURL string
+	// Timeout bounds one request. Zero keeps the caller's context deadline.
+	Timeout time.Duration
+}
+
+// Client reads public Letterboxd feeds.
+type Client struct {
+	baseURL string
+	http    *http.Client
+}
+
+// New builds a client. A nil-safe zero Config uses the public origin.
+func New(cfg Config) *Client {
+	base := strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
+	if base == "" {
+		base = DefaultBaseURL
+	}
+	return &Client{
+		baseURL: base,
+		http:    &http.Client{Timeout: cfg.Timeout},
+	}
+}
+
+// Entry is one item of a member feed: a review, a watch or a list.
+type Entry struct {
+	// ID is the RSS guid, stable across reads.
+	ID string
+	// Kind is review, watch, list or entry when the guid carries no kind.
+	Kind string
+	// Title is the raw RSS title: the film name and stars, or the list name.
+	Title string
+	// URL points at the member's page for this entry.
+	URL string
+	// FilmTitle and FilmYear are empty for list entries.
+	FilmTitle string
+	FilmYear  int
+	// Rating is the member's score in half stars; zero means unrated.
+	Rating float64
+	// Liked and Rewatch mirror Letterboxd's Yes/No flags.
+	Liked   bool
+	Rewatch bool
+	// WatchedDate is the diary date; zero for lists.
+	WatchedDate time.Time
+	// MovieID is Letterboxd's internal film id.
+	MovieID string
+	// DescriptionHTML is the review body, or the list description, as served.
+	DescriptionHTML string
+	// Published is the feed's publication time.
+	Published time.Time
+	// Author is the member handle echoed by the feed.
+	Author string
+}
+
+// Result is one member feed read.
+type Result struct {
+	// User is the normalised handle.
+	User string
+	// Title is the channel title.
+	Title string
+	// Link is the member profile URL.
+	Link string
+	// FetchedAt is when the upstream read finished.
+	FetchedAt time.Time
+	// Entries preserve the feed's own order, newest first.
+	Entries []Entry
+}
+
+// NormalizeUser validates a Letterboxd handle. Handles are letters, digits,
+// underscores and hyphens, at most 30 characters.
+func NormalizeUser(raw string) (string, error) {
+	u := strings.TrimSpace(raw)
+	u = strings.TrimPrefix(u, "@")
+	if u == "" || len(u) > 30 {
+		return "", ErrInvalidUser
+	}
+	for _, r := range u {
+		switch {
+		case r >= 'a' && r <= 'z':
+		case r >= 'A' && r <= 'Z':
+		case r >= '0' && r <= '9':
+		case r == '_', r == '-':
+		default:
+			return "", ErrInvalidUser
+		}
+	}
+	return u, nil
+}
+
+// Feed reads one member's public RSS feed.
+func (c *Client) Feed(ctx context.Context, user string, limit int) (*Result, error) {
+	handle, err := NormalizeUser(user)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 || limit > MaxLimit {
+		limit = MaxLimit
+	}
+	url := c.baseURL + "/" + handle + "/rss/"
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Accept", "application/rss+xml, application/xml;q=0.9, */*;q=0.8")
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	defer resp.Body.Close()
+
+	switch {
+	case resp.StatusCode == http.StatusNotFound:
+		return nil, ErrUserNotFound
+	case resp.StatusCode == http.StatusTooManyRequests:
+		return nil, ErrRateLimited
+	case resp.StatusCode == http.StatusForbidden:
+		return nil, ErrBlocked
+	case resp.StatusCode >= 500:
+		return nil, fmt.Errorf("%w: status %d", ErrUpstream, resp.StatusCode)
+	case resp.StatusCode != http.StatusOK:
+		return nil, fmt.Errorf("%w: status %d", ErrUpstream, resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	res, err := parseFeed(handle, body)
+	if err != nil {
+		return nil, err
+	}
+	// Keep the contract: never return more than one page.
+	if len(res.Entries) > limit {
+		res.Entries = res.Entries[:limit]
+	}
+	return res, nil
+}
+
+// rssDoc is the subset of the Letterboxd document this client reads. The
+// vendor fields carry the letterboxd: namespace; encoding/xml matches a bare
+// local name regardless of namespace, so the tags stay unprefixed.
+type rssDoc struct {
+	Channel struct {
+		Title string    `xml:"title"`
+		Link  string    `xml:"link"`
+		Items []rssItem `xml:"item"`
+	} `xml:"channel"`
+}
+
+type rssItem struct {
+	Title        string `xml:"title"`
+	Link         string `xml:"link"`
+	GUID         string `xml:"guid"`
+	PubDate      string `xml:"pubDate"`
+	WatchedDate  string `xml:"watchedDate"`
+	Rewatch      string `xml:"rewatch"`
+	FilmTitle    string `xml:"filmTitle"`
+	FilmYear     string `xml:"filmYear"`
+	MemberRating string `xml:"memberRating"`
+	MemberLike   string `xml:"memberLike"`
+	MovieID      string `xml:"movieId"`
+	Description  string `xml:"description"`
+	Creator      string `xml:"creator"`
+}
+
+// parseFeed maps one RSS document onto the provider model.
+func parseFeed(user string, body []byte) (*Result, error) {
+	var doc rssDoc
+	if err := xml.Unmarshal(body, &doc); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrBadFeed, err)
+	}
+	if strings.TrimSpace(doc.Channel.Title) == "" && len(doc.Channel.Items) == 0 {
+		return nil, ErrBadFeed
+	}
+	res := &Result{
+		User:      user,
+		Title:     strings.TrimSpace(doc.Channel.Title),
+		Link:      safeURL(strings.TrimSpace(doc.Channel.Link)),
+		FetchedAt: time.Now().UTC(),
+		Entries:   make([]Entry, 0, len(doc.Channel.Items)),
+	}
+	for _, it := range doc.Channel.Items {
+		link := safeURL(strings.TrimSpace(it.Link))
+		if link == "" {
+			continue
+		}
+		guid := strings.TrimSpace(it.GUID)
+		kind := kindOf(guid)
+		year, _ := strconv.Atoi(strings.TrimSpace(it.FilmYear))
+		rating, _ := strconv.ParseFloat(strings.TrimSpace(it.MemberRating), 64)
+		res.Entries = append(res.Entries, Entry{
+			ID:              guid,
+			Kind:            kind,
+			Title:           strings.TrimSpace(it.Title),
+			URL:             link,
+			FilmTitle:       strings.TrimSpace(it.FilmTitle),
+			FilmYear:        year,
+			Rating:          rating,
+			Liked:           strings.EqualFold(strings.TrimSpace(it.MemberLike), "yes"),
+			Rewatch:         strings.EqualFold(strings.TrimSpace(it.Rewatch), "yes"),
+			WatchedDate:     parseDate(it.WatchedDate),
+			MovieID:         strings.TrimSpace(it.MovieID),
+			DescriptionHTML: strings.TrimSpace(it.Description),
+			Published:       parsePubDate(it.PubDate),
+			Author:          strings.TrimSpace(it.Creator),
+		})
+	}
+	return res, nil
+}
+
+// kindOf extracts the entry kind from the guid: letterboxd-review-…,
+// letterboxd-watch-… and letterboxd-list-… are the three shapes the feed
+// carries.
+func kindOf(guid string) string {
+	const prefix = "letterboxd-"
+	if !strings.HasPrefix(guid, prefix) {
+		return "entry"
+	}
+	rest := strings.TrimPrefix(guid, prefix)
+	if i := strings.IndexByte(rest, '-'); i > 0 {
+		return rest[:i]
+	}
+	return "entry"
+}
+
+// parsePubDate accepts the RFC 1123 variant Letterboxd serves.
+func parsePubDate(s string) time.Time {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return time.Time{}
+	}
+	for _, layout := range []string{time.RFC1123Z, time.RFC1123, "Mon, 2 Jan 2006 15:04:05 -0700"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
+}
+
+// parseDate reads a diary date, which is a bare calendar day.
+func parseDate(s string) time.Time {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return time.Time{}
+	}
+	t, err := time.Parse("2006-01-02", s)
+	if err != nil {
+		return time.Time{}
+	}
+	return t
+}
+
+// safeURL keeps only absolute http(s) links.
+func safeURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	lower := strings.ToLower(raw)
+	if strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "http://") {
+		return raw
+	}
+	return ""
+}

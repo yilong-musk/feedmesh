@@ -57,6 +57,7 @@ Each provider knows only its own upstream; `feed` knows nothing about URLs, requ
 | `github:releases:<owner>/<repo>`, `github:commits:<owner>/<repo>@<ref>`, `github:activity:<user>` | 10 minutes old counts as fresh; stored for 6 hours |
 | `github:trending:<period>@<language>` | 30 minutes old counts as fresh; stored for 6 hours |
 | `github:new`, `github:rising` | 30 minutes old counts as fresh; stored for 6 hours |
+| `letterboxd:feed:<user>` | 10 minutes old counts as fresh; stored for 6 hours |
 
 Every entry is stored for at least 6 hours; the column is the freshness window,
 not the on-disk lifetime, and a failed read serves the newest entry inside that

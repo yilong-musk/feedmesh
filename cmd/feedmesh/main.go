@@ -32,6 +32,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/github"
 	"github.com/yilong-musk/feedmesh/internal/guard"
 	"github.com/yilong-musk/feedmesh/internal/httpapi"
+	"github.com/yilong-musk/feedmesh/internal/letterboxd"
 	"github.com/yilong-musk/feedmesh/internal/linuxdo"
 	"github.com/yilong-musk/feedmesh/internal/logx"
 	"github.com/yilong-musk/feedmesh/internal/pinterest"
@@ -74,6 +75,7 @@ const (
 	defaultThreadsTimeout    = 20 * time.Second
 	defaultPornhubTimeout    = 20 * time.Second
 	defaultGitHubTimeout     = 15 * time.Second
+	defaultLetterboxdTimeout = 15 * time.Second
 	breakerCooloff           = 10 * time.Minute
 )
 
@@ -431,7 +433,8 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	th := threads.New(threads.Config{Timeout: to.Threads})
 	ph := pornhub.New(pornhub.Config{Timeout: to.Pornhub})
 	gh := github.New(github.Config{Timeout: to.GitHub})
-	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh}, c, logger, feed.DefaultTTLs())
+	lb := letterboxd.New(letterboxd.Config{Timeout: to.Letterboxd})
+	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb}, c, logger, feed.DefaultTTLs())
 	return svc, c, client, breaker, nil
 }
 
@@ -484,12 +487,13 @@ func providerTimeouts(o *options) providerTimeoutSet {
 		Threads:    pick(defaultThreadsTimeout, 0, 0),
 		Pornhub:    pick(defaultPornhubTimeout, 0, 0),
 		GitHub:     pick(defaultGitHubTimeout, 0, 0),
+		Letterboxd: pick(defaultLetterboxdTimeout, 0, 0),
 	}
 }
 
 // providerTimeoutSet is the resolved request timeout of every provider.
 type providerTimeoutSet struct {
-	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub time.Duration
+	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd time.Duration
 }
 
 func exitCodeFor(code string) int {
