@@ -71,17 +71,17 @@ func TestDoubanRSSRoutes(t *testing.T) {
 		want []string
 	}{
 		{"/rss/douban/movie/35593344", []string{
-			"<title>奥本海默 (2023) — 豆瓣短评</title>",
-			"绿豆：看之前以为奥本海默是著名的科学家",
+			"<title>奥本海默 (2023) — Douban comments</title>",
+			"绿豆: 看之前以为奥本海默是著名的科学家",
 			"<ttl>10</ttl>",
-			"豆瓣评分 8.8/10",
+			"Douban rating 8.8/10",
 		}},
 		{"/rss/douban/movie/35593344?type=review", []string{
-			"<title>奥本海默 (2023) — 豆瓣长评</title>",
+			"<title>奥本海默 (2023) — Douban reviews</title>",
 			"<title>全方位解读《奥本海默》</title>",
 		}},
-		{"/rss/douban/movie/35593344.xml", []string{"豆瓣短评"}},
-		{"/rss/douban/search/%E5%A5%A5%E6%9C%AC%E6%B5%B7%E9%BB%98", []string{"豆瓣短评", "奥本海默"}},
+		{"/rss/douban/movie/35593344.xml", []string{"Douban comments"}},
+		{"/rss/douban/search/%E5%A5%A5%E6%9C%AC%E6%B5%B7%E9%BB%98", []string{"Douban comments", "奥本海默"}},
 	}
 	for _, tc := range cases {
 		rec := get(t, h, tc.path)

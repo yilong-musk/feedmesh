@@ -171,9 +171,9 @@ func doubanFeed(res *doubanResult, kind douban.Kind, stream douban.Reviews, limi
 		})
 	}
 	name := doubanSubjectName(res.Subject)
-	label := "短评"
+	label := "comments"
 	if stream == douban.ReviewsLong {
-		label = "长评"
+		label = "reviews"
 	}
 	return &Feed{
 		UID:         string(kind) + "/" + res.Subject.ID + "/" + string(stream),
@@ -182,7 +182,7 @@ func doubanFeed(res *doubanResult, kind douban.Kind, stream douban.Reviews, limi
 		FetchedAt:   res.FetchedAt.UTC(),
 		Cached:      cached,
 		Degraded:    degraded,
-		TitleText:   name + " — 豆瓣" + label,
+		TitleText:   name + " — Douban " + label,
 		LinkText:    pageURL,
 		TTL:         int(doubanTTL.Minutes()),
 		Items:       items,
@@ -208,7 +208,7 @@ func doubanCommentTitle(subject string, c douban.Comment) string {
 		text = append(text[:42], '…')
 	}
 	if c.Author != "" {
-		return c.Author + "：" + string(text)
+		return c.Author + ": " + string(text)
 	}
 	return string(text)
 }
@@ -239,7 +239,7 @@ func doubanCommentHTML(c douban.Comment, pageURL string) string {
 	}
 	b.WriteString(`<p><a href="`)
 	b.WriteString(EscapeXML(pageURL))
-	b.WriteString(`">在豆瓣查看</a></p>`)
+	b.WriteString(`">View on Douban</a></p>`)
 	return b.String()
 }
 
@@ -247,16 +247,16 @@ func doubanCommentHTML(c douban.Comment, pageURL string) string {
 func doubanDescription(s douban.Subject, stream douban.Reviews, total int) string {
 	parts := make([]string, 0, 3)
 	if s.Rating > 0 {
-		parts = append(parts, "豆瓣评分 "+trimFloat(s.Rating)+"/10")
+		parts = append(parts, "Douban rating "+trimFloat(s.Rating)+"/10")
 	}
 	if s.Votes > 0 {
-		parts = append(parts, commaInt(int64(s.Votes))+" 人评价")
+		parts = append(parts, commaInt(int64(s.Votes))+" ratings")
 	}
-	label := "短评"
+	label := "comments"
 	if stream == douban.ReviewsLong {
-		label = "长评"
+		label = "reviews"
 	}
-	parts = append(parts, label+" "+commaInt(int64(total))+" 条")
+	parts = append(parts, commaInt(int64(total))+" "+label)
 	return strings.Join(parts, " · ")
 }
 
