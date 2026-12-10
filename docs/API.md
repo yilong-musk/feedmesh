@@ -378,6 +378,23 @@ curl -s 'http://127.0.0.1:3000/api/v1/rottentomatoes?type=movie&slug=elsinore'
 - The channel description is the latest scorecard; the item image is the page's poster.
 - A missing title returns `USER_NOT_FOUND` (404); an unknown type returns `BAD_REQUEST` (400); a page without the expected scorecard returns `UPSTREAM_UNAVAILABLE` (504).
 
+### `GET /rss/imdb/{tconst}`, `/rss/imdb/search/{query}`
+
+One title's IMDb rating-change log. imdb.com itself is behind an AWS WAF challenge, so the data comes from the official daily ratings dataset (scores and vote counts) and the public suggestion endpoint (title, year, stars, poster). Reviews are not available.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/imdb/tt15398776'
+curl -s 'http://127.0.0.1:3000/rss/imdb/search/oppenheimer'
+curl -s 'http://127.0.0.1:3000/api/v1/imdb?q=dune%20part%20two'
+```
+
+- `{tconst}` is an IMDb title id (`tt15398776`); `search` resolves a name to the first suggestion match and serves that title's feed.
+- The first read records the baseline (`Oppenheimer (2023) — IMDb 8.2/10`); later checks append `IMDb 8.2 → 8.3 · Votes 1,117,475 → 1,120,000`.
+- The dataset holds 1.7M titles, is cached for 24 hours and scanned per lookup (about 0.7 s); a check runs at most once every 6 hours.
+- The event log is kept for seven days (at most 50 events).
+- `extra.tconst`, `rating`, `votes`, `prev_rating`, `prev_votes`, `baseline`.
+- A malformed id returns `BAD_REQUEST` (400); an id missing from the dataset returns `USER_NOT_FOUND` (404); a dataset failure returns `UPSTREAM_UNAVAILABLE` (504).
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.

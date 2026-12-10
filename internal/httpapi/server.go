@@ -124,6 +124,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/metacritic/{type}/{slug}", s.getOnly(s.handleMetacritic))
 	mux.HandleFunc("/rss/metacritic/{type}/{slug}/{reviews}", s.getOnly(s.handleMetacritic))
 	mux.HandleFunc("/rss/rottentomatoes/{type}/{slug}", s.getOnly(s.handleRottenTomatoes))
+	mux.HandleFunc("/rss/imdb/search/{query}", s.getOnly(s.handleIMDbSearch))
+	mux.HandleFunc("/rss/imdb/{tconst}", s.getOnly(s.handleIMDb))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -165,6 +167,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/letterboxd", s.getOnly(s.handleAPILetterboxd))
 	mux.HandleFunc("/api/v1/metacritic", s.getOnly(s.handleAPIMetacritic))
 	mux.HandleFunc("/api/v1/rottentomatoes", s.getOnly(s.handleAPIRottenTomatoes))
+	mux.HandleFunc("/api/v1/imdb", s.getOnly(s.handleAPIIMDb))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1176,6 +1179,49 @@ func (s *Server) handleAPIRottenTomatoes(w http.ResponseWriter, r *http.Request)
 		meta = map[string]any{"type": strings.ToLower(media), "slug": strings.ToLower(slug)}
 	}
 	s.serveJSON(w, "rottentomatoes", f, err, meta)
+}
+
+// ------------------------------------------------------------------ IMDb
+
+// handleIMDb serves one title's rating-change feed.
+func (s *Server) handleIMDb(w http.ResponseWriter, r *http.Request) {
+	tconst := strings.TrimSuffix(r.PathValue("tconst"), ".xml")
+	limit := limitParam(r, feed.DefaultIMDbLimit, feed.MaxIMDbLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetIMDb(r.Context(), tconst, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.IMDbTTL().Seconds()))
+}
+
+// handleIMDbSearch resolves a name and serves the first match's feed.
+func (s *Server) handleIMDbSearch(w http.ResponseWriter, r *http.Request) {
+	query := strings.TrimSuffix(r.PathValue("query"), ".xml")
+	limit := limitParam(r, feed.DefaultIMDbLimit, feed.MaxIMDbLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetIMDbSearch(r.Context(), query, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.IMDbTTL().Seconds()))
+}
+
+// handleAPIIMDb returns the same feed as JSON, by tconst or by name.
+func (s *Server) handleAPIIMDb(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	tconst := strings.TrimSpace(r.URL.Query().Get("tconst"))
+	limit := limitParam(r, feed.DefaultIMDbLimit, feed.MaxIMDbLimit)
+	refresh := refreshParam(r)
+
+	var f *feed.Feed
+	var err error
+	if q != "" {
+		f, err = s.cfg.Service.GetIMDbSearch(r.Context(), q, limit, refresh)
+	} else {
+		f, err = s.cfg.Service.GetIMDb(r.Context(), tconst, limit, refresh)
+	}
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"tconst": f.UID}
+	}
+	s.serveJSON(w, "imdb", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket

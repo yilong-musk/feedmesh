@@ -33,6 +33,7 @@
 | <img src="assets/letterboxd.png" width="20" height="20" align="absmiddle" alt="Letterboxd"> **Letterboxd** | Reviews / watches / lists | `/rss/letterboxd/{user}` | `/api/v1/letterboxd?user=&filter=` |
 | <img src="assets/metacritic.png" width="20" height="20" align="absmiddle" alt="Metacritic"> **Metacritic** | Title reviews | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
 | <img src="assets/rottentomatoes.png" width="20" height="20" align="absmiddle" alt="Rotten Tomatoes"> **Rotten Tomatoes** | Score changes | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
+| <img src="assets/imdb.png" width="20" height="20" align="absmiddle" alt="IMDb"> **IMDb** | Rating changes | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -567,6 +568,24 @@ Official site <https://www.rottentomatoes.com> · Data source: public title page
 - The channel description is the latest known scorecard; the item image is the poster from the page.
 - `robots.txt` does not disallow title pages for generic agents.
 - A missing title returns `USER_NOT_FOUND`; an unknown type returns `BAD_REQUEST`; a page without the expected scorecard returns `UPSTREAM_UNAVAILABLE`.
+
+---
+
+## <img src="assets/imdb.png" width="28" height="28" align="absmiddle" alt="IMDb"> IMDb
+
+Official site <https://www.imdb.com> · Data source: the official daily ratings dataset (`datasets.imdbws.com/title.ratings.tsv.gz`) and the public suggestion endpoint (`v3.sg.media-imdb.com`). No account, API key, cookie or browser.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Rating changes | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` | 10 | 50 | 6 hours |
+
+- imdb.com itself answers an AWS WAF challenge (202) to plain HTTP and 403 to a headless browser, so the site, its review pages and its GraphQL API are unusable. Reviews are not available.
+- The dataset is about 8.8 MB gzipped and refreshed once a day; it carries `tconst/averageRating/numVotes` for 1.7M titles. It is cached for 24 hours and scanned per lookup (about 0.7 s).
+- The suggestion endpoint supplies the title, year, stars and poster for a tconst or a name; `search` resolves a name to the first match.
+- The feed is a rating-change log: the first read records a baseline, and each later check appends one event when the rating or the vote count moves. Events are kept for seven days (at most 50).
+- `extra.tconst`, `rating`, `votes`, `prev_rating`, `prev_votes`, `baseline`.
+- A malformed id returns `BAD_REQUEST`; an id missing from the dataset returns `USER_NOT_FOUND`; a dataset download failure returns `UPSTREAM_UNAVAILABLE`.
+- The IMDb datasets are licensed for personal, non-commercial use; check the terms before redistributing.
 
 ---
 

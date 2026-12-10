@@ -50,6 +50,7 @@ var (
 	Letterboxd     = register("letterboxd")
 	Metacritic     = register("metacritic")
 	RottenTomatoes = register("rottentomatoes")
+	IMDb           = register("imdb")
 )
 
 // All returns every registered namespace.
