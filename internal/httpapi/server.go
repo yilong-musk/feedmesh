@@ -120,6 +120,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/github/rising", s.getOnly(s.handleGitHubRising))
 	mux.HandleFunc("/rss/github/rising.xml", s.getOnly(s.handleGitHubRising))
 	mux.HandleFunc("/rss/github/{user}", s.getOnly(s.handleGitHubActivity))
+	mux.HandleFunc("/rss/letterboxd/{user}", s.getOnly(s.handleLetterboxd))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -158,6 +159,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/threads", s.getOnly(s.handleAPIThreads))
 	mux.HandleFunc("/api/v1/pornhub", s.getOnly(s.handleAPIPornhub))
 	mux.HandleFunc("/api/v1/github", s.getOnly(s.handleAPIGitHub))
+	mux.HandleFunc("/api/v1/letterboxd", s.getOnly(s.handleAPILetterboxd))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1072,6 +1074,38 @@ func (s *Server) handleAPIPinterest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.serveJSON(w, "pinterest", f, err, meta)
+}
+
+// ------------------------------------------------------------------ Letterboxd
+
+// handleLetterboxd serves one member's public RSS feed, optionally narrowed to
+// reviews, watches or lists.
+func (s *Server) handleLetterboxd(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSuffix(r.PathValue("user"), ".xml")
+	filter := strings.TrimSpace(r.URL.Query().Get("filter"))
+	limit := limitParam(r, feed.DefaultLetterboxdLimit, feed.MaxLetterboxdLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetLetterboxd(r.Context(), user, filter, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.LetterboxdTTL().Seconds()))
+}
+
+// handleAPILetterboxd returns the same feed as JSON.
+func (s *Server) handleAPILetterboxd(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSpace(r.URL.Query().Get("user"))
+	filter := strings.TrimSpace(r.URL.Query().Get("filter"))
+	limit := limitParam(r, feed.DefaultLetterboxdLimit, feed.MaxLetterboxdLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetLetterboxd(r.Context(), user, filter, limit, refresh)
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"user": f.ScreenName}
+		if kind, kerr := feed.NormalizeLetterboxdFilter(filter); kerr == nil && kind != "" {
+			meta["filter"] = kind
+		}
+	}
+	s.serveJSON(w, "letterboxd", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket

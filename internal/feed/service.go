@@ -17,6 +17,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/douyin"
 	"github.com/yilong-musk/feedmesh/internal/github"
 	"github.com/yilong-musk/feedmesh/internal/guard"
+	"github.com/yilong-musk/feedmesh/internal/letterboxd"
 	"github.com/yilong-musk/feedmesh/internal/linuxdo"
 	"github.com/yilong-musk/feedmesh/internal/logx"
 	"github.com/yilong-musk/feedmesh/internal/pinterest"
@@ -127,6 +128,7 @@ type Clients struct {
 	Threads    ThreadsProfile
 	Pornhub    PornhubModel
 	GitHub     *github.Client
+	Letterboxd *letterboxd.Client
 }
 
 type Service struct {

@@ -47,6 +47,7 @@ var (
 	Threads    = register("threads")
 	Pornhub    = register("pornhub")
 	GitHub     = register("github")
+	Letterboxd = register("letterboxd")
 )
 
 // All returns every registered namespace.

@@ -30,6 +30,7 @@
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Releases / commits / activity | `/rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}` | `/api/v1/github?feed=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Trending repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | New / rising repositories | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
+| <img src="assets/letterboxd.png" width="20" height="20" align="absmiddle" alt="Letterboxd"> **Letterboxd** | Reviews / watches / lists | `/rss/letterboxd/{user}` | `/api/v1/letterboxd?user=&filter=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -509,6 +510,24 @@ Official site <https://github.com> · Data source: GitHub's public Atom feeds (`
 - Cache: fresh for 10 minutes (trending 30 minutes); the last good result is kept for six hours.
 - A missing repository or user returns `USER_NOT_FOUND`; a malformed owner, repository, ref or user returns `BAD_REQUEST`; a `429` returns `RATE_LIMITED`; a 403 returns `UPSTREAM_BLOCKED`.
 - The activity feed is the whole public stream (pushes, stars, pull requests, deletions) and cannot be filtered to one repository.
+
+---
+
+## <img src="assets/letterboxd.png" width="28" height="28" align="absmiddle" alt="Letterboxd"> Letterboxd
+
+Official site <https://letterboxd.com> · Data source: the public member RSS feed (`/{user}/rss/`). No account, cookie, token or browser.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Member stream | `/rss/letterboxd/{user}`, `.xml` | `/api/v1/letterboxd?user=` | 20 | 100 | 10 minutes |
+
+- One page per member and no pagination: at most 100 entries, covering the member's whole history when it is shorter.
+- The stream mixes reviews, watches and lists; `?filter=review|watch|list` narrows it locally because the upstream cannot filter. A filtered page can carry fewer than `limit` entries.
+- `extra.kind` is `review`, `watch` or `list`; `extra.film_title`, `film_year`, `rating` (half stars), `liked`, `rewatch`, `watched_date` and `movie_id` carry the rest. List entries have no film fields.
+- Only `/{user}/rss/` is reachable anonymously. The profile pages and the diary, watchlist, films, lists and reviews feed variants answer with a Cloudflare challenge (403), so the provider never parses HTML and cannot read a list's films or a film's cast.
+- `robots.txt` does not disallow `/rss/` for generic agents; it denies AI-training crawlers by name.
+- Parameters: `limit` 1–100, `refresh=1`.
+- A missing member returns `USER_NOT_FOUND`; a malformed handle returns `BAD_REQUEST`; a 403 returns `UPSTREAM_BLOCKED`; a `429` returns `RATE_LIMITED`.
 
 ---
 
