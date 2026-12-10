@@ -31,6 +31,7 @@
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Trending repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | New / rising repositories | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="assets/letterboxd.png" width="20" height="20" align="absmiddle" alt="Letterboxd"> **Letterboxd** | Reviews / watches / lists | `/rss/letterboxd/{user}` | `/api/v1/letterboxd?user=&filter=` |
+| <img src="assets/metacritic.png" width="20" height="20" align="absmiddle" alt="Metacritic"> **Metacritic** | Title reviews | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -528,6 +529,25 @@ Official site <https://letterboxd.com> · Data source: the public member RSS fee
 - `robots.txt` does not disallow `/rss/` for generic agents; it denies AI-training crawlers by name.
 - Parameters: `limit` 1–100, `refresh=1`.
 - A missing member returns `USER_NOT_FOUND`; a malformed handle returns `BAD_REQUEST`; a 403 returns `UPSTREAM_BLOCKED`; a `429` returns `RATE_LIMITED`.
+
+---
+
+## <img src="assets/metacritic.png" width="28" height="28" align="absmiddle" alt="Metacritic"> Metacritic
+
+Official site <https://www.metacritic.com> · Data source: Metacritic's frontend backend (`backend.metacritic.com`). No account, API key, cookie or browser.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Title reviews | `/rss/metacritic/{movie\|game\|show}/{slug}[/{critic\|user}]` | `/api/v1/metacritic?type=&slug=&reviews=` | 10 | 10 | 30 minutes |
+
+- The website sits behind a Cloudflare challenge; the backend does not. The provider only reads the backend's JSON and never parses HTML.
+- Three media types: `movie`, `game` and `show` (the backend path is `/shows/`, the public page is `/tv/`).
+- The stream is the newest critic reviews by default; `?reviews=user` (or the `/user` path suffix) switches to the newest user reviews. The backend returns ten reviews per request and ignores `limit`, `offset` and `page`, so ten is both the default and the maximum.
+- `extra.type`, `extra.reviews`, `extra.score`, `extra.score_max` (100 for critics, 10 for users), `extra.author`, `extra.publication`, `extra.spoiler`, `extra.thumbs_up`, `extra.thumbs_down`, `extra.metascore` and `extra.user_score`.
+- The channel description carries the score summary: Metascore, user score, review counts and the sentiment. The user-score summary is read best-effort and never blocks the reviews.
+- Parameters: `limit` 1–10, `refresh=1`.
+- A missing title returns `USER_NOT_FOUND`; an unknown media type or review stream returns `BAD_REQUEST`; a backend shape change returns `UPSTREAM_UNAVAILABLE` instead of an empty feed.
+- `robots.txt` on the website is itself behind the challenge; the backend answers 404 for `/robots.txt`. Operators should decide whether an undocumented internal endpoint fits their use.
 
 ---
 

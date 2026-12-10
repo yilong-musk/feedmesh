@@ -341,6 +341,25 @@ curl -s 'http://127.0.0.1:3000/api/v1/letterboxd?user=davidehrlich&filter=list'
 - Only `/{user}/rss/` is reachable anonymously: the profile pages and the diary, watchlist, films, lists and reviews feed variants answer with a Cloudflare challenge (403), so the provider never parses HTML.
 - A missing member returns `USER_NOT_FOUND` (404); a malformed handle returns `BAD_REQUEST` (400); a `403` returns `UPSTREAM_BLOCKED`; a `429` returns `RATE_LIMITED`.
 
+### `GET /rss/metacritic/{movie|game|show}/{slug}[/{critic|user}]`
+
+One title's newest reviews, read from Metacritic's frontend backend (`backend.metacritic.com`). No account, API key, cookie or browser is involved; the website itself is behind a Cloudflare challenge, the backend is not.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/metacritic/movie/oppenheimer'
+curl -s 'http://127.0.0.1:3000/rss/metacritic/movie/oppenheimer/user'
+curl -s 'http://127.0.0.1:3000/rss/metacritic/game/elden-ring?reviews=user'
+curl -s 'http://127.0.0.1:3000/api/v1/metacritic?type=show&slug=the-bear'
+```
+
+- `{type}` is `movie`, `game` or `show`; `{slug}` is the page slug (`oppenheimer`, `elden-ring`, `the-bear`).
+- The default stream is critic reviews; `?reviews=user` or the `/user` path suffix selects user reviews.
+- The backend returns ten reviews per request and ignores `limit`/`offset`/`page`; 10 is both the default and the maximum.
+- Cached for 30 minutes, `Cache-Control: max-age=1800`; the last good result is kept for six hours and served with `X-Feedmesh-Degraded: 1` when the upstream read fails.
+- `title` is `Title — 100/100 — Author (Publication)` for critics and `Title — 8/10 — Author` for users. `extra.score_max` tells the scale (100 or 10); `extra.metascore` and `extra.user_score` carry the title's aggregate scores.
+- The channel description summarises the title: Metascore, user score, review counts and the sentiment.
+- A missing title returns `USER_NOT_FOUND` (404); an unknown type or review stream returns `BAD_REQUEST` (400); a shape change in the undocumented backend returns `UPSTREAM_UNAVAILABLE` (504) instead of an empty feed.
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.

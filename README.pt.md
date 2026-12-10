@@ -39,6 +39,7 @@ Reúne conteúdo de várias plataformas em RSS — autoalojado, um único binár
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Commits | `/rss/github/{owner}/{repo}/commits`, `/rss/github/{owner}/{repo}/commits/{ref}` | `/api/v1/github?feed=commits&owner=&repo=&ref=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Atividade do utilizador | `/rss/github/{user}` | `/api/v1/github?feed=activity&user=` |
 | <img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd | Críticas / visualizações / listas | `/rss/letterboxd/{user}`, `?filter=review\|watch\|list` | `/api/v1/letterboxd?user=&filter=` |
+| <img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic | Críticas de títulos | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
 | <img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest | Pins de um perfil ou quadro | `/rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}` | `/api/v1/pinterest?user=&board=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Eventos novos ou em tendência | `/rss/polymarket/new`, `/rss/polymarket/hot` | `/api/v1/polymarket?feed=new\|hot` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Odds de um evento | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
@@ -139,7 +140,7 @@ A unidade usa a expansão `%h` / `%C` do systemd para os diretórios home e de c
 | `cache purge --handle <handle>` | Remove as entradas de cronologia de um handle X |
 | `--dry-run` | Só reporta, não apaga nada |
 
-Flags globais: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` é por omissão 9 s para o Weibo, 15 s para sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s para X/YouTube, 30 s para o TikTok, 40 s para o Bilibili, 45 s para o Douyin (um browser frio demora cerca de meio minuto), 15 s para o Telegram, para o Xiaoyuzhou e para o Trump's Truth, 20 s para o Threads, 20 s para o Pornhub, 15 s para o GitHub/Letterboxd, 20 s para o LINUX DO e 20 s para o Apple Podcasts; um valor explícito substitui todos os providers, mas uma tentativa X nunca passa de 25 s. O stdout leva só dados; o stderr leva só linhas de registo JSON.
+Flags globais: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` é por omissão 9 s para o Weibo, 15 s para sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s para X/YouTube, 30 s para o TikTok, 40 s para o Bilibili, 45 s para o Douyin (um browser frio demora cerca de meio minuto), 15 s para o Telegram, para o Xiaoyuzhou e para o Trump's Truth, 20 s para o Threads, 20 s para o Pornhub, 15 s para o GitHub/Letterboxd/Metacritic, 20 s para o LINUX DO e 20 s para o Apple Podcasts; um valor explícito substitui todos os providers, mas uma tentativa X nunca passa de 25 s. O stdout leva só dados; o stderr leva só linhas de registo JSON.
 
 ## Documentação
 

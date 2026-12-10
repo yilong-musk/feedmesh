@@ -121,6 +121,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/github/rising.xml", s.getOnly(s.handleGitHubRising))
 	mux.HandleFunc("/rss/github/{user}", s.getOnly(s.handleGitHubActivity))
 	mux.HandleFunc("/rss/letterboxd/{user}", s.getOnly(s.handleLetterboxd))
+	mux.HandleFunc("/rss/metacritic/{type}/{slug}", s.getOnly(s.handleMetacritic))
+	mux.HandleFunc("/rss/metacritic/{type}/{slug}/{reviews}", s.getOnly(s.handleMetacritic))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -160,6 +162,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/pornhub", s.getOnly(s.handleAPIPornhub))
 	mux.HandleFunc("/api/v1/github", s.getOnly(s.handleAPIGitHub))
 	mux.HandleFunc("/api/v1/letterboxd", s.getOnly(s.handleAPILetterboxd))
+	mux.HandleFunc("/api/v1/metacritic", s.getOnly(s.handleAPIMetacritic))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1106,6 +1109,43 @@ func (s *Server) handleAPILetterboxd(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.serveJSON(w, "letterboxd", f, err, meta)
+}
+
+// ------------------------------------------------------------------ Metacritic
+
+// handleMetacritic serves one title's newest reviews: critic by default, user
+// through ?reviews=user or the /user path suffix.
+func (s *Server) handleMetacritic(w http.ResponseWriter, r *http.Request) {
+	media := r.PathValue("type")
+	slug := strings.TrimSuffix(r.PathValue("slug"), ".xml")
+	reviews := strings.TrimSpace(r.PathValue("reviews"))
+	if reviews == "" {
+		reviews = strings.TrimSpace(r.URL.Query().Get("reviews"))
+	}
+	limit := limitParam(r, feed.DefaultMetacriticLimit, feed.MaxMetacriticLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetMetacritic(r.Context(), media, slug, reviews, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.MetacriticTTL().Seconds()))
+}
+
+// handleAPIMetacritic returns the same feed as JSON.
+func (s *Server) handleAPIMetacritic(w http.ResponseWriter, r *http.Request) {
+	media := strings.TrimSpace(r.URL.Query().Get("type"))
+	slug := strings.TrimSpace(r.URL.Query().Get("slug"))
+	reviews := strings.TrimSpace(r.URL.Query().Get("reviews"))
+	limit := limitParam(r, feed.DefaultMetacriticLimit, feed.MaxMetacriticLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetMetacritic(r.Context(), media, slug, reviews, limit, refresh)
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"type": strings.ToLower(media), "slug": strings.ToLower(slug)}
+		if reviews != "" {
+			meta["reviews"] = strings.ToLower(reviews)
+		}
+	}
+	s.serveJSON(w, "metacritic", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket
