@@ -126,6 +126,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/rottentomatoes/{type}/{slug}", s.getOnly(s.handleRottenTomatoes))
 	mux.HandleFunc("/rss/imdb/search/{query}", s.getOnly(s.handleIMDbSearch))
 	mux.HandleFunc("/rss/imdb/{tconst}", s.getOnly(s.handleIMDb))
+	mux.HandleFunc("/rss/douban/search/{query}", s.getOnly(s.handleDoubanSearch))
+	mux.HandleFunc("/rss/douban/{kind}/{id}", s.getOnly(s.handleDouban))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -168,6 +170,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/metacritic", s.getOnly(s.handleAPIMetacritic))
 	mux.HandleFunc("/api/v1/rottentomatoes", s.getOnly(s.handleAPIRottenTomatoes))
 	mux.HandleFunc("/api/v1/imdb", s.getOnly(s.handleAPIIMDb))
+	mux.HandleFunc("/api/v1/douban", s.getOnly(s.handleAPIDouban))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1222,6 +1225,63 @@ func (s *Server) handleAPIIMDb(w http.ResponseWriter, r *http.Request) {
 		meta = map[string]any{"tconst": f.UID}
 	}
 	s.serveJSON(w, "imdb", f, err, meta)
+}
+
+// ------------------------------------------------------------------ Douban
+
+// handleDouban serves one subject's short comments or long reviews.
+func (s *Server) handleDouban(w http.ResponseWriter, r *http.Request) {
+	kind := r.PathValue("kind")
+	id := strings.TrimSuffix(r.PathValue("id"), ".xml")
+	reviews := strings.TrimSpace(r.URL.Query().Get("type"))
+	limit := limitParam(r, feed.DefaultDoubanLimit, feed.MaxDoubanLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetDouban(r.Context(), kind, id, reviews, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.DoubanTTL().Seconds()))
+}
+
+// handleDoubanSearch resolves a name and serves the first match's feed.
+func (s *Server) handleDoubanSearch(w http.ResponseWriter, r *http.Request) {
+	query := strings.TrimSuffix(r.PathValue("query"), ".xml")
+	kind := strings.TrimSpace(r.URL.Query().Get("kind"))
+	if kind == "" {
+		kind = "movie"
+	}
+	limit := limitParam(r, feed.DefaultDoubanLimit, feed.MaxDoubanLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetDoubanSearch(r.Context(), query, kind, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.DoubanTTL().Seconds()))
+}
+
+// handleAPIDouban returns the same feed as JSON, by id or by name.
+func (s *Server) handleAPIDouban(w http.ResponseWriter, r *http.Request) {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	kind := strings.TrimSpace(r.URL.Query().Get("kind"))
+	if kind == "" {
+		kind = "movie"
+	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	reviews := strings.TrimSpace(r.URL.Query().Get("type"))
+	limit := limitParam(r, feed.DefaultDoubanLimit, feed.MaxDoubanLimit)
+	refresh := refreshParam(r)
+
+	var f *feed.Feed
+	var err error
+	if q != "" {
+		f, err = s.cfg.Service.GetDoubanSearch(r.Context(), q, kind, limit, refresh)
+	} else {
+		f, err = s.cfg.Service.GetDouban(r.Context(), kind, id, reviews, limit, refresh)
+	}
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"kind": kind, "id": id}
+		if q != "" {
+			meta["q"] = q
+		}
+	}
+	s.serveJSON(w, "douban", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket

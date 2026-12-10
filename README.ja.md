@@ -45,6 +45,7 @@
     <tr><td><img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic</td><td>作品レビュー</td><td><code>/rss/metacritic/{movie|game|show}/{slug}</code></td><td><code>/api/v1/metacritic?type=&amp;slug=&amp;reviews=</code></td></tr>
     <tr><td><img src="docs/assets/rottentomatoes.png" width="18" height="18" align="absmiddle" alt="Rotten Tomatoes">&nbsp;Rotten&nbsp;Tomatoes</td><td>スコア変動</td><td><code>/rss/rottentomatoes/{movie|tv}/{slug}</code></td><td><code>/api/v1/rottentomatoes?type=&amp;slug=</code></td></tr>
     <tr><td><img src="docs/assets/imdb.png" width="18" height="18" align="absmiddle" alt="IMDb">&nbsp;IMDb</td><td>評価の変動</td><td><code>/rss/imdb/{tconst}</code>, <code>/rss/imdb/search/{query}</code></td><td><code>/api/v1/imdb?tconst=&amp;q=</code></td></tr>
+    <tr><td><img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban</td><td>レビュー / コメント</td><td><code>/rss/douban/{movie|book|music}/{id}</code></td><td><code>/api/v1/douban?kind=&amp;id=&amp;type=</code></td></tr>
     <tr><td><img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest</td><td>プロフィール / ボードの pin</td><td><code>/rss/pinterest/{user}</code>, <code>/rss/pinterest/{user}/{board}</code></td><td><code>/api/v1/pinterest?user=&amp;board=</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>新着 / トレンドのイベント</td><td><code>/rss/polymarket/new</code>, <code>/rss/polymarket/hot</code></td><td><code>/api/v1/polymarket?feed=new|hot</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>イベントのオッズ</td><td><code>/rss/polymarket/event/{slug}</code></td><td><code>/api/v1/polymarket?feed=event&amp;slug=</code></td></tr>
@@ -147,7 +148,7 @@ loginctl enable-linger "$USER"     # ログインしていなくても動かし�
 | `cache purge --handle <handle>` | 1 つの X ハンドルのタイムライン項目を削除する |
 | `--dry-run` | 報告のみ。何も削除しない |
 
-グローバルフラグ: `--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` の既定は Weibo が 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket が 15 秒、X/YouTube が 20 秒、TikTok が 30 秒、Bilibili が 40 秒、Douyin が 45 秒（冷えたブラウザはおよそ 30 秒）、Telegram が 15 秒、Xiaoyuzhou が 15 秒、Trump's Truth が 15 秒、Threads が 20 秒、Pornhub が 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb が 15 秒、LINUX DO が 20 秒、Apple Podcasts が 20 秒です。明示した値はすべての provider を上書きしますが、X の 1 回の試行は 25 秒を超えません。stdout にはデータだけ、stderr には JSON のログ行だけが出ます。
+グローバルフラグ: `--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` の既定は Weibo が 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket が 15 秒、X/YouTube が 20 秒、TikTok が 30 秒、Bilibili が 40 秒、Douyin が 45 秒（冷えたブラウザはおよそ 30 秒）、Telegram が 15 秒、Xiaoyuzhou が 15 秒、Trump's Truth が 15 秒、Threads が 20 秒、Pornhub が 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban が 15 秒、LINUX DO が 20 秒、Apple Podcasts が 20 秒です。明示した値はすべての provider を上書きしますが、X の 1 回の試行は 25 秒を超えません。stdout にはデータだけ、stderr には JSON のログ行だけが出ます。
 
 ## ドキュメント
 

@@ -34,6 +34,7 @@
 | <img src="assets/metacritic.png" width="20" height="20" align="absmiddle" alt="Metacritic"> **Metacritic** | Title reviews | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
 | <img src="assets/rottentomatoes.png" width="20" height="20" align="absmiddle" alt="Rotten Tomatoes"> **Rotten Tomatoes** | Score changes | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
 | <img src="assets/imdb.png" width="20" height="20" align="absmiddle" alt="IMDb"> **IMDb** | Rating changes | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
+| <img src="assets/douban.png" width="20" height="20" align="absmiddle" alt="Douban"> **Douban** | Reviews / comments | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -586,6 +587,25 @@ Official site <https://www.imdb.com> · Data source: the official daily ratings 
 - `extra.tconst`, `rating`, `votes`, `prev_rating`, `prev_votes`, `baseline`.
 - A malformed id returns `BAD_REQUEST`; an id missing from the dataset returns `USER_NOT_FOUND`; a dataset download failure returns `UPSTREAM_UNAVAILABLE`.
 - The IMDb datasets are licensed for personal, non-commercial use; check the terms before redistributing.
+
+---
+
+## <img src="assets/douban.png" width="28" height="28" align="absmiddle" alt="Douban"> Douban
+
+Official site <https://www.douban.com> · Data source: the mobile rexxar API (`m.douban.com/rexxar/api/v2`). No account, API key or cookie; the API does require `Referer: https://m.douban.com/`.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Short comments | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` | 20 | 50 | 10 minutes |
+| Long reviews | `/rss/douban/{movie\|book\|music}/{id}?type=review` | `…&type=review` | 20 | 20 | 10 minutes |
+
+- The desktop pages (`movie.douban.com`) answer a 302 to `sec.douban.com`, but the mobile API answers JSON for movies, books and music with the same shape.
+- A missing `Referer` returns 400 `invalid_request_1284`; the client always sends it.
+- Short comments (`/interests`) carry the 1–5 star rating, the author, the IP location and the watch status; long reviews (`/reviews`) carry the title, the abstract, the author, the useful count and the attached photos.
+- The long-review page is capped at 20 items: asking for 50 returns an empty list instead of a larger page.
+- `extra.kind`, `subject_id`, `reviews`, `rating` (raw 1–5), `rating_scale`, `subject_rating` (0–10), `author`, `ip_location`, `status`, `comments_count`, `useful_count`.
+- `m.douban.com/robots.txt` does not disallow the subject or review endpoints (only notification_chart, market and search pages).
+- A malformed kind, id or stream returns `BAD_REQUEST`; a missing subject returns `USER_NOT_FOUND`; an API rejection or transport failure returns `UPSTREAM_UNAVAILABLE`.
 
 ---
 
