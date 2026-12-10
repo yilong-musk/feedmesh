@@ -62,6 +62,7 @@ Each provider knows only its own upstream; `feed` knows nothing about URLs, requ
 | `rottentomatoes:snapshot:<kind>:<slug>`, `rottentomatoes:events:<kind>:<slug>` | 30 minutes between score checks; events kept for 7 days |
 | `imdb:snapshot:<tconst>`, `imdb:events:<tconst>` | 6 hours between checks; events kept for 7 days; dataset cached for 24 hours |
 | `douban:feed:<kind>:<id>:<reviews>` | 10 minutes old counts as fresh; stored for 6 hours |
+| `steam:news:<appid>`, `steam:featured`, `steam:players:<appid>` | 10 minutes for news, 30 minutes for the store categories and the player count; player points are kept 7 days |
 
 Every entry is stored for at least 6 hours; the column is the freshness window,
 not the on-disk lifetime, and a failed read serves the newest entry inside that

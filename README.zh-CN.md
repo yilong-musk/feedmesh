@@ -46,6 +46,7 @@
     <tr><td><img src="docs/assets/rottentomatoes.png" width="18" height="18" align="absmiddle" alt="Rotten Tomatoes">&nbsp;Rotten&nbsp;Tomatoes</td><td>评分变动</td><td><code>/rss/rottentomatoes/{movie|tv}/{slug}</code></td><td><code>/api/v1/rottentomatoes?type=&amp;slug=</code></td></tr>
     <tr><td><img src="docs/assets/imdb.png" width="18" height="18" align="absmiddle" alt="IMDb">&nbsp;IMDb</td><td>评分变动</td><td><code>/rss/imdb/{tconst}</code>, <code>/rss/imdb/search/{query}</code></td><td><code>/api/v1/imdb?tconst=&amp;q=</code></td></tr>
     <tr><td><img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban</td><td>长评 / 短评</td><td><code>/rss/douban/{movie|book|music}/{id}</code></td><td><code>/api/v1/douban?kind=&amp;id=&amp;type=</code></td></tr>
+    <tr><td><img src="docs/assets/steam.png" width="18" height="18" align="absmiddle" alt="Steam">&nbsp;Steam</td><td>新闻 / 特惠 / 在线人数</td><td><code>/rss/steam/news/{appid}</code></td><td><code>/api/v1/steam?feed=&amp;appid=</code></td></tr>
     <tr><td><img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest</td><td>个人主页 / 板子 pin</td><td><code>/rss/pinterest/{user}</code>, <code>/rss/pinterest/{user}/{board}</code></td><td><code>/api/v1/pinterest?user=&amp;board=</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>新市场 / 热门事件</td><td><code>/rss/polymarket/new</code>, <code>/rss/polymarket/hot</code></td><td><code>/api/v1/polymarket?feed=new|hot</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>单事件赔率</td><td><code>/rss/polymarket/event/{slug}</code></td><td><code>/api/v1/polymarket?feed=event&amp;slug=</code></td></tr>
@@ -151,7 +152,7 @@ loginctl enable-linger "$USER"     # 未登录也常驻
 | `cache purge --handle <handle>` | 清除某个 X handle 的时间线缓存 |
 | `--dry-run` | 只报告，不删除 |
 
-全局 flag：`--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` 默认微博 9 秒、少数派/V2EX/什么值得买/Reddit/Pinterest/Polymarket 15 秒、X/YouTube 20 秒、TikTok 30 秒、哔哩哔哩 40 秒、抖音 45 秒（冷启动浏览器约半分钟）、Telegram 15 秒、小宇宙 15 秒、Trump's Truth 15 秒、Threads 20 秒、Pornhub 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban 15 秒、LINUX DO 20 秒、Apple Podcasts 20 秒；显式设置后覆盖所有 provider，但 X 单次尝试最多 25 秒。stdout 只放数据，stderr 只放 JSON 行日志。
+全局 flag：`--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` 默认微博 9 秒、少数派/V2EX/什么值得买/Reddit/Pinterest/Polymarket 15 秒、X/YouTube 20 秒、TikTok 30 秒、哔哩哔哩 40 秒、抖音 45 秒（冷启动浏览器约半分钟）、Telegram 15 秒、小宇宙 15 秒、Trump's Truth 15 秒、Threads 20 秒、Pornhub 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam 15 秒、LINUX DO 20 秒、Apple Podcasts 20 秒；显式设置后覆盖所有 provider，但 X 单次尝试最多 25 秒。stdout 只放数据，stderr 只放 JSON 行日志。
 
 ## 文档
 
