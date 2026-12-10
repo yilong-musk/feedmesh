@@ -20,6 +20,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/letterboxd"
 	"github.com/yilong-musk/feedmesh/internal/linuxdo"
 	"github.com/yilong-musk/feedmesh/internal/logx"
+	"github.com/yilong-musk/feedmesh/internal/metacritic"
 	"github.com/yilong-musk/feedmesh/internal/pinterest"
 	"github.com/yilong-musk/feedmesh/internal/polymarket"
 	"github.com/yilong-musk/feedmesh/internal/reddit"
@@ -129,6 +130,7 @@ type Clients struct {
 	Pornhub    PornhubModel
 	GitHub     *github.Client
 	Letterboxd *letterboxd.Client
+	Metacritic *metacritic.Client
 }
 
 type Service struct {

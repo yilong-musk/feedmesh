@@ -42,6 +42,7 @@
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>커밋</td><td><code>/rss/github/{owner}/{repo}/commits</code>, <code>/rss/github/{owner}/{repo}/commits/{ref}</code></td><td><code>/api/v1/github?feed=commits&amp;owner=&amp;repo=&amp;ref=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>사용자 활동</td><td><code>/rss/github/{user}</code></td><td><code>/api/v1/github?feed=activity&amp;user=</code></td></tr>
     <tr><td><img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd</td><td>리뷰 / 시청 기록 / 목록</td><td><code>/rss/letterboxd/{user}</code>, <code>?filter=review|watch|list</code></td><td><code>/api/v1/letterboxd?user=&amp;filter=</code></td></tr>
+    <tr><td><img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic</td><td>작품 리뷰</td><td><code>/rss/metacritic/{movie|game|show}/{slug}</code></td><td><code>/api/v1/metacritic?type=&amp;slug=&amp;reviews=</code></td></tr>
     <tr><td><img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest</td><td>프로필 / 보드 pin</td><td><code>/rss/pinterest/{user}</code>, <code>/rss/pinterest/{user}/{board}</code></td><td><code>/api/v1/pinterest?user=&amp;board=</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>신규 / 인기 이벤트</td><td><code>/rss/polymarket/new</code>, <code>/rss/polymarket/hot</code></td><td><code>/api/v1/polymarket?feed=new|hot</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>이벤트 배당</td><td><code>/rss/polymarket/event/{slug}</code></td><td><code>/api/v1/polymarket?feed=event&amp;slug=</code></td></tr>
@@ -144,7 +145,7 @@ loginctl enable-linger "$USER"     # 로그인 세션 없이도 유지
 | `cache purge --handle <handle>` | X 핸들 하나의 타임라인 항목을 지웁니다 |
 | `--dry-run` | 보고만 하고 지우지 않습니다 |
 
-전역 플래그: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` 기본값은 Weibo 9초, sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket 15초, X/YouTube 20초, TikTok 30초, Bilibili 40초, Douyin 45초(차가운 브라우저는 약 30초), Telegram 15초, Xiaoyuzhou 15초, Trump's Truth 15초, Threads 20초, Pornhub 20초, GitHub/Letterboxd 15초, LINUX DO 20초, Apple Podcasts 20초입니다. 값을 직접 주면 모든 provider를 덮어쓰지만, X의 한 시도는 25초를 넘지 않습니다. stdout에는 데이터만, stderr에는 JSON 로그 줄만 나갑니다.
+전역 플래그: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` 기본값은 Weibo 9초, sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket 15초, X/YouTube 20초, TikTok 30초, Bilibili 40초, Douyin 45초(차가운 브라우저는 약 30초), Telegram 15초, Xiaoyuzhou 15초, Trump's Truth 15초, Threads 20초, Pornhub 20초, GitHub/Letterboxd/Metacritic 15초, LINUX DO 20초, Apple Podcasts 20초입니다. 값을 직접 주면 모든 provider를 덮어쓰지만, X의 한 시도는 25초를 넘지 않습니다. stdout에는 데이터만, stderr에는 JSON 로그 줄만 나갑니다.
 
 ## 문서
 
