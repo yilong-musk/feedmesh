@@ -12,44 +12,44 @@ Rassemble le contenu de plusieurs plateformes en RSS : auto-hébergé, un seul b
 
 | Plateforme&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Contenu | RSS | JSON |
 |---|---|---|---|
-| <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Fil d'un compte | `/rss/user/{uid}`, `/rss/domain/{name}` | `/api/v1/feed?uid=` |
-| <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Recherches tendances en temps réel | `/rss/hot` | `/api/v1/hot` |
-| <img src="docs/assets/sspai.png" width="18" height="18" align="absmiddle" alt="sspai">&nbsp;sspai | Derniers articles | `/rss/sspai` | `/api/v1/sspai` |
-| <img src="docs/assets/v2ex.png" width="18" height="18" align="absmiddle" alt="V2EX">&nbsp;V2EX | Derniers sujets | `/rss/v2ex` | `/api/v1/v2ex?section=latest` |
-| <img src="docs/assets/v2ex.png" width="18" height="18" align="absmiddle" alt="V2EX">&nbsp;V2EX | Sujets populaires | `/rss/v2ex/hot` | `/api/v1/v2ex?section=hot` |
-| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Bons plans sélectionnés | `/rss/smzdm` | `/api/v1/smzdm` |
-| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Articles de la communauté | `/rss/smzdm/post` | `/api/v1/smzdm?channel=post` |
-| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Bons plans importés | `/rss/smzdm/haitao` | `/api/v1/smzdm?channel=haitao` |
-| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Bons prix par catégorie | `/rss/smzdm/fenlei/{slug}` | `/api/v1/smzdm?channel=fenlei&slug=` |
-| <img src="docs/assets/x.png" width="18" height="18" align="absmiddle" alt="X">&nbsp;X | Fil d'un compte | `/rss/x/{handle}` | `/api/v1/x?handle=` |
-| <img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube | Mises en ligne d'une chaîne | `/rss/youtube/{handle\|id}` | `/api/v1/youtube?ref=` |
-| <img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin | Vidéos d'un créateur | `/rss/douyin/{sec_uid}` | `/api/v1/douyin?user=` |
-| <img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok | Vidéos d'un créateur | `/rss/tiktok/{handle}` | `/api/v1/tiktok?user=` |
-| <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Vidéos d'un créateur | `/rss/bilibili/{mid}` | `/api/v1/bilibili?user=` |
-| <img src="docs/assets/telegram.png" width="18" height="18" align="absmiddle" alt="Telegram">&nbsp;Telegram | Messages d'un canal public | `/rss/telegram/{channel}` | `/api/v1/telegram?channel=` |
 | <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple&nbsp;Podcasts | Épisodes d'une émission | `/rss/apple/{id}` | `/api/v1/apple?id=` |
 | <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple&nbsp;Podcasts | Classement | `/rss/apple/top` | `/api/v1/apple?chart=top&country=` |
-| <img src="docs/assets/xiaoyuzhou.png" width="18" height="18" align="absmiddle" alt="Xiaoyuzhou">&nbsp;Xiaoyuzhou | Épisodes d'une émission | `/rss/xiaoyuzhou/{id}` | `/api/v1/xiaoyuzhou?id=` |
-| <img src="docs/assets/trumpstruth.png" width="18" height="18" align="absmiddle" alt="Trump's Truth">&nbsp;Trump's&nbsp;Truth | Derniers messages | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
-| <img src="docs/assets/threads.png" width="18" height="18" align="absmiddle" alt="Threads">&nbsp;Threads | Publications d'un compte | `/rss/threads/{user}` | `/api/v1/threads?user=` |
-| <img src="docs/assets/pornhub.png" width="18" height="18" align="absmiddle" alt="Pornhub">&nbsp;Pornhub | Vidéos de modèles | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
+| <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Vidéos d'un créateur | `/rss/bilibili/{mid}` | `/api/v1/bilibili?user=` |
+| <img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban | Critiques / commentaires | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
+| <img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin | Vidéos d'un créateur | `/rss/douyin/{sec_uid}` | `/api/v1/douyin?user=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Dépôts tendance | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Dépôts nouveaux / en progression | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Releases | `/rss/github/{owner}/{repo}/releases` | `/api/v1/github?feed=releases&owner=&repo=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Commits | `/rss/github/{owner}/{repo}/commits`, `/rss/github/{owner}/{repo}/commits/{ref}` | `/api/v1/github?feed=commits&owner=&repo=&ref=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Activité de l'utilisateur | `/rss/github/{user}` | `/api/v1/github?feed=activity&user=` |
-| <img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd | Critiques / visionnages / listes | `/rss/letterboxd/{user}`, `?filter=review\|watch\|list` | `/api/v1/letterboxd?user=&filter=` |
-| <img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic | Critiques de titres | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
-| <img src="docs/assets/rottentomatoes.png" width="18" height="18" align="absmiddle" alt="Rotten Tomatoes">&nbsp;Rotten&nbsp;Tomatoes | Variations de score | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
 | <img src="docs/assets/imdb.png" width="18" height="18" align="absmiddle" alt="IMDb">&nbsp;IMDb | Variations de note | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
-| <img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban | Critiques / commentaires | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
-| <img src="docs/assets/steam.png" width="18" height="18" align="absmiddle" alt="Steam">&nbsp;Steam | Actualités / promos / joueurs | `/rss/steam/news/{appid}` | `/api/v1/steam?feed=&appid=` |
+| <img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd | Critiques / visionnages / listes | `/rss/letterboxd/{user}`, `?filter=review\|watch\|list` | `/api/v1/letterboxd?user=&filter=` |
+| <img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX&nbsp;DO | Sujets du forum (récents / top / populaires / catégorie / tag) | `/rss/linuxdo`, `/rss/linuxdo/top`, `/rss/linuxdo/hot`, `/rss/linuxdo/c/{slug}/{id}`, `/rss/linuxdo/tag/{tag}` | `/api/v1/linuxdo?feed=` |
+| <img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic | Critiques de titres | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
 | <img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest | Épingles d'un profil ou d'un tableau | `/rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}` | `/api/v1/pinterest?user=&board=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Événements nouveaux ou tendance | `/rss/polymarket/new`, `/rss/polymarket/hot` | `/api/v1/polymarket?feed=new\|hot` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Cotes d'un événement | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Activité d'un portefeuille | `/rss/polymarket/user/{address}` | `/api/v1/polymarket?feed=user&address=` |
-| <img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX&nbsp;DO | Sujets du forum (récents / top / populaires / catégorie / tag) | `/rss/linuxdo`, `/rss/linuxdo/top`, `/rss/linuxdo/hot`, `/rss/linuxdo/c/{slug}/{id}`, `/rss/linuxdo/tag/{tag}` | `/api/v1/linuxdo?feed=` |
+| <img src="docs/assets/pornhub.png" width="18" height="18" align="absmiddle" alt="Pornhub">&nbsp;Pornhub | Vidéos de modèles | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="docs/assets/reddit.png" width="18" height="18" align="absmiddle" alt="Reddit">&nbsp;Reddit | Liste d'un subreddit | `/rss/reddit/{sub}` | `/api/v1/reddit?sub=` |
+| <img src="docs/assets/rottentomatoes.png" width="18" height="18" align="absmiddle" alt="Rotten Tomatoes">&nbsp;Rotten&nbsp;Tomatoes | Variations de score | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
+| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Bons plans sélectionnés | `/rss/smzdm` | `/api/v1/smzdm` |
+| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Articles de la communauté | `/rss/smzdm/post` | `/api/v1/smzdm?channel=post` |
+| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Bons plans importés | `/rss/smzdm/haitao` | `/api/v1/smzdm?channel=haitao` |
+| <img src="docs/assets/smzdm.png" width="18" height="18" align="absmiddle" alt="SMZDM">&nbsp;SMZDM | Bons prix par catégorie | `/rss/smzdm/fenlei/{slug}` | `/api/v1/smzdm?channel=fenlei&slug=` |
+| <img src="docs/assets/sspai.png" width="18" height="18" align="absmiddle" alt="sspai">&nbsp;sspai | Derniers articles | `/rss/sspai` | `/api/v1/sspai` |
+| <img src="docs/assets/steam.png" width="18" height="18" align="absmiddle" alt="Steam">&nbsp;Steam | Actualités / promos / joueurs | `/rss/steam/news/{appid}` | `/api/v1/steam?feed=&appid=` |
+| <img src="docs/assets/telegram.png" width="18" height="18" align="absmiddle" alt="Telegram">&nbsp;Telegram | Messages d'un canal public | `/rss/telegram/{channel}` | `/api/v1/telegram?channel=` |
+| <img src="docs/assets/threads.png" width="18" height="18" align="absmiddle" alt="Threads">&nbsp;Threads | Publications d'un compte | `/rss/threads/{user}` | `/api/v1/threads?user=` |
+| <img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok | Vidéos d'un créateur | `/rss/tiktok/{handle}` | `/api/v1/tiktok?user=` |
+| <img src="docs/assets/trumpstruth.png" width="18" height="18" align="absmiddle" alt="Trump's Truth">&nbsp;Trump's&nbsp;Truth | Derniers messages | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
+| <img src="docs/assets/v2ex.png" width="18" height="18" align="absmiddle" alt="V2EX">&nbsp;V2EX | Derniers sujets | `/rss/v2ex` | `/api/v1/v2ex?section=latest` |
+| <img src="docs/assets/v2ex.png" width="18" height="18" align="absmiddle" alt="V2EX">&nbsp;V2EX | Sujets populaires | `/rss/v2ex/hot` | `/api/v1/v2ex?section=hot` |
+| <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Fil d'un compte | `/rss/user/{uid}`, `/rss/domain/{name}` | `/api/v1/feed?uid=` |
+| <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Recherches tendances en temps réel | `/rss/hot` | `/api/v1/hot` |
+| <img src="docs/assets/x.png" width="18" height="18" align="absmiddle" alt="X">&nbsp;X | Fil d'un compte | `/rss/x/{handle}` | `/api/v1/x?handle=` |
+| <img src="docs/assets/xiaoyuzhou.png" width="18" height="18" align="absmiddle" alt="Xiaoyuzhou">&nbsp;Xiaoyuzhou | Épisodes d'une émission | `/rss/xiaoyuzhou/{id}` | `/api/v1/xiaoyuzhou?id=` |
+| <img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube | Mises en ligne d'une chaîne | `/rss/youtube/{handle\|id}` | `/api/v1/youtube?ref=` |
 
 Les paramètres, les sources et les limites sont dans **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
 
