@@ -32,6 +32,7 @@
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | New / rising repositories | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="assets/letterboxd.png" width="20" height="20" align="absmiddle" alt="Letterboxd"> **Letterboxd** | Reviews / watches / lists | `/rss/letterboxd/{user}` | `/api/v1/letterboxd?user=&filter=` |
 | <img src="assets/metacritic.png" width="20" height="20" align="absmiddle" alt="Metacritic"> **Metacritic** | Title reviews | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
+| <img src="assets/rottentomatoes.png" width="20" height="20" align="absmiddle" alt="Rotten Tomatoes"> **Rotten Tomatoes** | Score changes | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -548,6 +549,24 @@ Official site <https://www.metacritic.com> · Data source: Metacritic's frontend
 - Parameters: `limit` 1–10, `refresh=1`.
 - A missing title returns `USER_NOT_FOUND`; an unknown media type or review stream returns `BAD_REQUEST`; a backend shape change returns `UPSTREAM_UNAVAILABLE` instead of an empty feed.
 - `robots.txt` on the website is itself behind the challenge; the backend answers 404 for `/robots.txt`. Operators should decide whether an undocumented internal endpoint fits their use.
+
+---
+
+## <img src="assets/rottentomatoes.png" width="28" height="28" align="absmiddle" alt="Rotten Tomatoes"> Rotten Tomatoes
+
+Official site <https://www.rottentomatoes.com> · Data source: public title pages. No account, cookie, token or browser.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Score changes | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` | 10 | 50 | 30 minutes |
+
+- The site serves title pages to plain HTTP clients; the Tomatometer, the Popcornmeter and the review counts are server-rendered.
+- The review API (`/napi/rtcf/v1/movies/{emsId}/reviews`) answers **401** to anonymous clients, so reviews are not available. This provider is a score-change log instead: the first read records a baseline, and each later read appends one event when the Tomatometer, the Popcornmeter, the critic count or the audience count moves.
+- The change log lives in the cache for seven days (at most 50 events); `refresh=1` forces a fresh check and may record a new event.
+- `extra.tomatometer`, `popcornmeter`, `critic_reviews`, `audience_ratings`, `prev_*` and `baseline`.
+- The channel description is the latest known scorecard; the item image is the poster from the page.
+- `robots.txt` does not disallow title pages for generic agents.
+- A missing title returns `USER_NOT_FOUND`; an unknown type returns `BAD_REQUEST`; a page without the expected scorecard returns `UPSTREAM_UNAVAILABLE`.
 
 ---
 

@@ -123,6 +123,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/letterboxd/{user}", s.getOnly(s.handleLetterboxd))
 	mux.HandleFunc("/rss/metacritic/{type}/{slug}", s.getOnly(s.handleMetacritic))
 	mux.HandleFunc("/rss/metacritic/{type}/{slug}/{reviews}", s.getOnly(s.handleMetacritic))
+	mux.HandleFunc("/rss/rottentomatoes/{type}/{slug}", s.getOnly(s.handleRottenTomatoes))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -163,6 +164,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/github", s.getOnly(s.handleAPIGitHub))
 	mux.HandleFunc("/api/v1/letterboxd", s.getOnly(s.handleAPILetterboxd))
 	mux.HandleFunc("/api/v1/metacritic", s.getOnly(s.handleAPIMetacritic))
+	mux.HandleFunc("/api/v1/rottentomatoes", s.getOnly(s.handleAPIRottenTomatoes))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1146,6 +1148,34 @@ func (s *Server) handleAPIMetacritic(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.serveJSON(w, "metacritic", f, err, meta)
+}
+
+// ------------------------------------------------------------------ Rotten Tomatoes
+
+// handleRottenTomatoes serves one title's score-change feed.
+func (s *Server) handleRottenTomatoes(w http.ResponseWriter, r *http.Request) {
+	media := r.PathValue("type")
+	slug := strings.TrimSuffix(r.PathValue("slug"), ".xml")
+	limit := limitParam(r, feed.DefaultRottenTomatoesLimit, feed.MaxRottenTomatoesLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetRottenTomatoes(r.Context(), media, slug, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.RottenTomatoesTTL().Seconds()))
+}
+
+// handleAPIRottenTomatoes returns the same feed as JSON.
+func (s *Server) handleAPIRottenTomatoes(w http.ResponseWriter, r *http.Request) {
+	media := strings.TrimSpace(r.URL.Query().Get("type"))
+	slug := strings.TrimSpace(r.URL.Query().Get("slug"))
+	limit := limitParam(r, feed.DefaultRottenTomatoesLimit, feed.MaxRottenTomatoesLimit)
+	refresh := refreshParam(r)
+
+	f, err := s.cfg.Service.GetRottenTomatoes(r.Context(), media, slug, limit, refresh)
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"type": strings.ToLower(media), "slug": strings.ToLower(slug)}
+	}
+	s.serveJSON(w, "rottentomatoes", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket

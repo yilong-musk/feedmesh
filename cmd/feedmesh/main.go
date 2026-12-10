@@ -40,6 +40,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/polymarket"
 	"github.com/yilong-musk/feedmesh/internal/pornhub"
 	"github.com/yilong-musk/feedmesh/internal/reddit"
+	"github.com/yilong-musk/feedmesh/internal/rottentomatoes"
 	"github.com/yilong-musk/feedmesh/internal/smzdm"
 	"github.com/yilong-musk/feedmesh/internal/sspai"
 	"github.com/yilong-musk/feedmesh/internal/telegram"
@@ -54,31 +55,32 @@ import (
 )
 
 const (
-	defaultListen            = "127.0.0.1:3000"
-	defaultTimeout           = weibo.DefaultTimeout
-	defaultSspaiTimeout      = 15 * time.Second
-	defaultV2exTimeout       = 15 * time.Second
-	defaultSmzdmTimeout      = 15 * time.Second
-	defaultXTimeout          = 20 * time.Second
-	maxXTimeout              = 25 * time.Second
-	defaultYouTubeTimeout    = 20 * time.Second
-	defaultDouyinTimeout     = 45 * time.Second
-	defaultTikTokTimeout     = 30 * time.Second
-	defaultBilibiliTimeout   = 40 * time.Second
-	defaultRedditTimeout     = 15 * time.Second
-	defaultTelegramTimeout   = 15 * time.Second
-	defaultLinuxDoTimeout    = 20 * time.Second
-	defaultPinterestTimeout  = 15 * time.Second
-	defaultPolymarketTimeout = 15 * time.Second
-	defaultAppleTimeout      = 20 * time.Second
-	defaultXiaoyuzhouTimeout = 15 * time.Second
-	defaultTrumpTruthTimeout = 15 * time.Second
-	defaultThreadsTimeout    = 20 * time.Second
-	defaultPornhubTimeout    = 20 * time.Second
-	defaultGitHubTimeout     = 15 * time.Second
-	defaultLetterboxdTimeout = 15 * time.Second
-	defaultMetacriticTimeout = 15 * time.Second
-	breakerCooloff           = 10 * time.Minute
+	defaultListen                = "127.0.0.1:3000"
+	defaultTimeout               = weibo.DefaultTimeout
+	defaultSspaiTimeout          = 15 * time.Second
+	defaultV2exTimeout           = 15 * time.Second
+	defaultSmzdmTimeout          = 15 * time.Second
+	defaultXTimeout              = 20 * time.Second
+	maxXTimeout                  = 25 * time.Second
+	defaultYouTubeTimeout        = 20 * time.Second
+	defaultDouyinTimeout         = 45 * time.Second
+	defaultTikTokTimeout         = 30 * time.Second
+	defaultBilibiliTimeout       = 40 * time.Second
+	defaultRedditTimeout         = 15 * time.Second
+	defaultTelegramTimeout       = 15 * time.Second
+	defaultLinuxDoTimeout        = 20 * time.Second
+	defaultPinterestTimeout      = 15 * time.Second
+	defaultPolymarketTimeout     = 15 * time.Second
+	defaultAppleTimeout          = 20 * time.Second
+	defaultXiaoyuzhouTimeout     = 15 * time.Second
+	defaultTrumpTruthTimeout     = 15 * time.Second
+	defaultThreadsTimeout        = 20 * time.Second
+	defaultPornhubTimeout        = 20 * time.Second
+	defaultGitHubTimeout         = 15 * time.Second
+	defaultLetterboxdTimeout     = 15 * time.Second
+	defaultMetacriticTimeout     = 15 * time.Second
+	defaultRottenTomatoesTimeout = 15 * time.Second
+	breakerCooloff               = 10 * time.Minute
 )
 
 // Exit codes, fixed by the CLI contract.
@@ -437,7 +439,8 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	gh := github.New(github.Config{Timeout: to.GitHub})
 	lb := letterboxd.New(letterboxd.Config{Timeout: to.Letterboxd})
 	mc := metacritic.New(metacritic.Config{Timeout: to.Metacritic})
-	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb, Metacritic: mc}, c, logger, feed.DefaultTTLs())
+	rt := rottentomatoes.New(rottentomatoes.Config{Timeout: to.RottenTomatoes})
+	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb, Metacritic: mc, RottenTomatoes: rt}, c, logger, feed.DefaultTTLs())
 	return svc, c, client, breaker, nil
 }
 
@@ -481,23 +484,24 @@ func providerTimeouts(o *options) providerTimeoutSet {
 		Telegram: pick(defaultTelegramTimeout, 0, 0),
 		// A LINUX DO call may walk three RSS pages through a five-second
 		// global slot.
-		LinuxDo:    pick(defaultLinuxDoTimeout, 20*time.Second, 0),
-		Pinterest:  pick(defaultPinterestTimeout, 0, 0),
-		Polymarket: pick(defaultPolymarketTimeout, 0, 0),
-		Apple:      pick(defaultAppleTimeout, 0, 0),
-		Xiaoyuzhou: pick(defaultXiaoyuzhouTimeout, 0, 0),
-		TrumpTruth: pick(defaultTrumpTruthTimeout, 0, 0),
-		Threads:    pick(defaultThreadsTimeout, 0, 0),
-		Pornhub:    pick(defaultPornhubTimeout, 0, 0),
-		GitHub:     pick(defaultGitHubTimeout, 0, 0),
-		Letterboxd: pick(defaultLetterboxdTimeout, 0, 0),
-		Metacritic: pick(defaultMetacriticTimeout, 0, 0),
+		LinuxDo:        pick(defaultLinuxDoTimeout, 20*time.Second, 0),
+		Pinterest:      pick(defaultPinterestTimeout, 0, 0),
+		Polymarket:     pick(defaultPolymarketTimeout, 0, 0),
+		Apple:          pick(defaultAppleTimeout, 0, 0),
+		Xiaoyuzhou:     pick(defaultXiaoyuzhouTimeout, 0, 0),
+		TrumpTruth:     pick(defaultTrumpTruthTimeout, 0, 0),
+		Threads:        pick(defaultThreadsTimeout, 0, 0),
+		Pornhub:        pick(defaultPornhubTimeout, 0, 0),
+		GitHub:         pick(defaultGitHubTimeout, 0, 0),
+		Letterboxd:     pick(defaultLetterboxdTimeout, 0, 0),
+		Metacritic:     pick(defaultMetacriticTimeout, 0, 0),
+		RottenTomatoes: pick(defaultRottenTomatoesTimeout, 0, 0),
 	}
 }
 
 // providerTimeoutSet is the resolved request timeout of every provider.
 type providerTimeoutSet struct {
-	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd, Metacritic time.Duration
+	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd, Metacritic, RottenTomatoes time.Duration
 }
 
 func exitCodeFor(code string) int {
