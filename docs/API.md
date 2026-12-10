@@ -360,6 +360,24 @@ curl -s 'http://127.0.0.1:3000/api/v1/metacritic?type=show&slug=the-bear'
 - The channel description summarises the title: Metascore, user score, review counts and the sentiment.
 - A missing title returns `USER_NOT_FOUND` (404); an unknown type or review stream returns `BAD_REQUEST` (400); a shape change in the undocumented backend returns `UPSTREAM_UNAVAILABLE` (504) instead of an empty feed.
 
+### `GET /rss/rottentomatoes/{movie|tv}/{slug}`
+
+One title's Rotten Tomatoes score-change log: the first read records the current Tomatometer/Popcornmeter baseline, and later reads append an entry when a score or a review count moves. Read from the public title page; no account, cookie or browser is involved.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/rottentomatoes/movie/oppenheimer_2023'
+curl -s 'http://127.0.0.1:3000/rss/rottentomatoes/tv/the_bear'
+curl -s 'http://127.0.0.1:3000/api/v1/rottentomatoes?type=movie&slug=elsinore'
+```
+
+- `{type}` is `movie` or `tv`; `{slug}` is the page slug (`oppenheimer_2023`, `the_bear`).
+- Reviews are not available: the site's review API answers 401 to anonymous clients. The feed is a change log, kept in the cache for seven days (at most 50 events).
+- The first item is the baseline (`Tomatometer 93% · Popcornmeter 91%`); later items read like `Tomatometer 93% → 94% · Critic reviews 510 → 520`.
+- `refresh=1` forces a fresh check; otherwise the page is read at most once every 30 minutes.
+- `extra.tomatometer`, `popcornmeter`, `critic_reviews`, `audience_ratings`, `prev_tomatometer`, `prev_popcornmeter`, `prev_critic_reviews` and `baseline`.
+- The channel description is the latest scorecard; the item image is the page's poster.
+- A missing title returns `USER_NOT_FOUND` (404); an unknown type returns `BAD_REQUEST` (400); a page without the expected scorecard returns `UPSTREAM_UNAVAILABLE` (504).
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.
