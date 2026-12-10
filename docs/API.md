@@ -414,6 +414,29 @@ curl -s 'http://127.0.0.1:3000/rss/douban/search/%E5%B0%8F%E7%8E%8B%E5%AD%90?kin
 - `title` is the review title (or `author：excerpt` for a short comment). `extra.kind`, `extra.subject_id`, `extra.reviews`, `extra.rating` (raw 1–5), `extra.rating_scale`, `extra.subject_rating` (0–10), `extra.author`, `extra.ip_location`, `extra.status`, `extra.comments_count` and `extra.useful_count`.
 - A missing subject returns `USER_NOT_FOUND` (404); a malformed kind, id or type returns `BAD_REQUEST` (400); an API rejection or transport failure returns `UPSTREAM_UNAVAILABLE` (504).
 
+### `GET /rss/steam/news/{appid}` and the store categories
+
+Steam's news, store categories and player counts, read from the public Web and store APIs. No key, cookie or token is involved.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/steam/news/730'
+curl -s 'http://127.0.0.1:3000/rss/steam/specials'
+curl -s 'http://127.0.0.1:3000/rss/steam/new-releases'
+curl -s 'http://127.0.0.1:3000/rss/steam/top-sellers'
+curl -s 'http://127.0.0.1:3000/rss/steam/coming-soon'
+curl -s 'http://127.0.0.1:3000/rss/steam/players/730'
+curl -s 'http://127.0.0.1:3000/api/v1/steam?feed=specials'
+curl -s 'http://127.0.0.1:3000/api/v1/steam?feed=players&appid=730'
+```
+
+- `{appid}` is the numeric Steam app id from the store URL (`store.steampowered.com/app/730/`).
+- News: `title`, `link`, `author`, `text` and `content:encoded` carry the body; `extra.appid`, `extra.gid`, `extra.feedlabel` and `extra.author`. The API body is plain text whose leading bare image URL is lifted into `images`.
+- Store categories: `title` is the name with the discount (`-70%`), `text` is `59.99 USD → 17.99 USD`, `extra.appid`, `extra.discount_percent`, `extra.original_price`, `extra.final_price`, `extra.currency` and `extra.expires_at` (offer end). Prices follow `?cc=` on the store call; the default is `us` (USD).
+- Player count: one item per recorded point (baseline plus a point every 6 hours, 50 points kept), `extra.players` and `extra.prev_players`.
+- Cache: 10 minutes for news, 30 minutes for the store categories and the player count.
+- There is no review feed: Steam's `appreviews` endpoint answers 302 to the store front page.
+- A malformed appid returns `BAD_REQUEST` (400); an unknown appid returns `USER_NOT_FOUND` (404); an unknown category returns `BAD_REQUEST` (400).
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.

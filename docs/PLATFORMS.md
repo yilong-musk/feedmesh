@@ -35,6 +35,7 @@
 | <img src="assets/rottentomatoes.png" width="20" height="20" align="absmiddle" alt="Rotten Tomatoes"> **Rotten Tomatoes** | Score changes | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
 | <img src="assets/imdb.png" width="20" height="20" align="absmiddle" alt="IMDb"> **IMDb** | Rating changes | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
 | <img src="assets/douban.png" width="20" height="20" align="absmiddle" alt="Douban"> **Douban** | Reviews / comments | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
+| <img src="assets/steam.png" width="20" height="20" align="absmiddle" alt="Steam"> **Steam** | News / deals / player counts | `/rss/steam/news/{appid}`, `/rss/steam/specials` | `/api/v1/steam?feed=&appid=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -606,6 +607,29 @@ Official site <https://www.douban.com> · Data source: the mobile rexxar API (`m
 - `extra.kind`, `subject_id`, `reviews`, `rating` (raw 1–5), `rating_scale`, `subject_rating` (0–10), `author`, `ip_location`, `status`, `comments_count`, `useful_count`.
 - `m.douban.com/robots.txt` does not disallow the subject or review endpoints (only notification_chart, market and search pages).
 - A malformed kind, id or stream returns `BAD_REQUEST`; a missing subject returns `USER_NOT_FOUND`; an API rejection or transport failure returns `UPSTREAM_UNAVAILABLE`.
+
+---
+
+## <img src="assets/steam.png" width="28" height="28" align="absmiddle" alt="Steam"> Steam
+
+Official site <https://store.steampowered.com> · Data source: the public Web API (`api.steampowered.com`) and the store API. No key, cookie or token is involved.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Game news | `/rss/steam/news/{appid}` | `/api/v1/steam?feed=news&appid=` | 20 | 100 | 10 minutes |
+| Specials | `/rss/steam/specials` | `…?feed=specials` | 20 | 100 | 30 minutes |
+| New releases | `/rss/steam/new-releases` | `…?feed=new-releases` | 20 | 100 | 30 minutes |
+| Top sellers | `/rss/steam/top-sellers` | `…?feed=top-sellers` | 20 | 100 | 30 minutes |
+| Coming soon | `/rss/steam/coming-soon` | `…?feed=coming-soon` | 20 | 100 | 30 minutes |
+| Player count | `/rss/steam/players/{appid}` | `…?feed=players&appid=` | 20 | 100 | 30 minutes |
+
+- News comes from `ISteamNews/GetNewsForApp`: `gid`, `title`, `url`, `date`, `author`, `feedlabel` and a plain-text body that starts with a bare image URL. The provider lifts that URL into `images` and keeps the rest as text.
+- The store endpoints (`appdetails`, `featuredcategories`) follow `?cc=` for prices; the default is `us` (USD). `?cc=cn` returns CNY.
+- Specials and new releases carry the discount percentage, the original and final price in minor units, the currency and the offer end time.
+- The player count comes from `ISteamUserStats/GetNumberOfCurrentPlayers` and is sampled every 30 minutes; a point is recorded every 6 hours, and the last 50 points (7 days) are kept.
+- **No user reviews**: `store.steampowered.com/appreviews/{appid}?json=1` answers 302 to the store front page, so there is no review feed and no review score — only `recommendations` (a total) in the app details.
+- `store.steampowered.com/robots.txt` only disallows share and news/externalpost paths.
+- A malformed appid returns `BAD_REQUEST`; an unknown appid returns `USER_NOT_FOUND`; an unknown category returns `BAD_REQUEST`.
 
 ---
 

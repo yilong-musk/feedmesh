@@ -29,6 +29,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/rottentomatoes"
 	"github.com/yilong-musk/feedmesh/internal/smzdm"
 	"github.com/yilong-musk/feedmesh/internal/sspai"
+	"github.com/yilong-musk/feedmesh/internal/steam"
 	"github.com/yilong-musk/feedmesh/internal/telegram"
 	"github.com/yilong-musk/feedmesh/internal/tiktok"
 	"github.com/yilong-musk/feedmesh/internal/v2ex"
@@ -137,6 +138,7 @@ type Clients struct {
 	RottenTomatoes *rottentomatoes.Client
 	IMDb           *imdb.Client
 	Douban         *douban.Client
+	Steam          *steam.Client
 }
 
 type Service struct {

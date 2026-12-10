@@ -43,6 +43,7 @@ Rassemble le contenu de plusieurs plateformes en RSS : auto-hébergé, un seul b
 | <img src="docs/assets/rottentomatoes.png" width="18" height="18" align="absmiddle" alt="Rotten Tomatoes">&nbsp;Rotten&nbsp;Tomatoes | Variations de score | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
 | <img src="docs/assets/imdb.png" width="18" height="18" align="absmiddle" alt="IMDb">&nbsp;IMDb | Variations de note | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
 | <img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban | Critiques / commentaires | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
+| <img src="docs/assets/steam.png" width="18" height="18" align="absmiddle" alt="Steam">&nbsp;Steam | Actualités / promos / joueurs | `/rss/steam/news/{appid}` | `/api/v1/steam?feed=&appid=` |
 | <img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest | Épingles d'un profil ou d'un tableau | `/rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}` | `/api/v1/pinterest?user=&board=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Événements nouveaux ou tendance | `/rss/polymarket/new`, `/rss/polymarket/hot` | `/api/v1/polymarket?feed=new\|hot` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Cotes d'un événement | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
@@ -144,7 +145,7 @@ L'unité utilise l'expansion `%h` / `%C` de systemd pour les répertoires person
 | `cache purge --handle <handle>` | Supprime les entrées de fil d'un handle X |
 | `--dry-run` | Rapport seulement, ne supprime rien |
 
-Indicateurs globaux : `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` vaut par défaut 9 s pour Weibo, 15 s pour sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s pour X/YouTube, 30 s pour TikTok, 40 s pour Bilibili, 45 s pour Douyin (un navigateur à froid prend environ une demi-minute), 15 s pour Telegram, Xiaoyuzhou et Trump's Truth, 20 s pour Threads, 20 s pour Pornhub, 15 s pour GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban, 20 s pour LINUX DO et 20 s pour Apple Podcasts ; une valeur explicite remplace chaque provider, mais une tentative X ne dépasse jamais 25 s. stdout ne porte que les données ; stderr ne porte que des lignes de journal JSON.
+Indicateurs globaux : `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` vaut par défaut 9 s pour Weibo, 15 s pour sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s pour X/YouTube, 30 s pour TikTok, 40 s pour Bilibili, 45 s pour Douyin (un navigateur à froid prend environ une demi-minute), 15 s pour Telegram, Xiaoyuzhou et Trump's Truth, 20 s pour Threads, 20 s pour Pornhub, 15 s pour GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam, 20 s pour LINUX DO et 20 s pour Apple Podcasts ; une valeur explicite remplace chaque provider, mais une tentative X ne dépasse jamais 25 s. stdout ne porte que les données ; stderr ne porte que des lignes de journal JSON.
 
 ## Documentation
 

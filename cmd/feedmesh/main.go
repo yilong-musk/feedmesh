@@ -45,6 +45,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/rottentomatoes"
 	"github.com/yilong-musk/feedmesh/internal/smzdm"
 	"github.com/yilong-musk/feedmesh/internal/sspai"
+	"github.com/yilong-musk/feedmesh/internal/steam"
 	"github.com/yilong-musk/feedmesh/internal/telegram"
 	"github.com/yilong-musk/feedmesh/internal/threads"
 	"github.com/yilong-musk/feedmesh/internal/tiktok"
@@ -84,6 +85,7 @@ const (
 	defaultRottenTomatoesTimeout = 15 * time.Second
 	defaultIMDbTimeout           = 15 * time.Second
 	defaultDoubanTimeout         = 15 * time.Second
+	defaultSteamTimeout          = 15 * time.Second
 	breakerCooloff               = 10 * time.Minute
 )
 
@@ -446,7 +448,8 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	rt := rottentomatoes.New(rottentomatoes.Config{Timeout: to.RottenTomatoes})
 	im := imdb.New(imdb.Config{Timeout: to.IMDb, Dir: filepath.Join(c.Dir(), "imdb")})
 	db := douban.New(douban.Config{Timeout: to.Douban})
-	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb, Metacritic: mc, RottenTomatoes: rt, IMDb: im, Douban: db}, c, logger, feed.DefaultTTLs())
+	st := steam.New(steam.Config{Timeout: to.Steam})
+	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb, Metacritic: mc, RottenTomatoes: rt, IMDb: im, Douban: db, Steam: st}, c, logger, feed.DefaultTTLs())
 	return svc, c, client, breaker, nil
 }
 
@@ -504,12 +507,13 @@ func providerTimeouts(o *options) providerTimeoutSet {
 		RottenTomatoes: pick(defaultRottenTomatoesTimeout, 0, 0),
 		IMDb:           pick(defaultIMDbTimeout, 0, 0),
 		Douban:         pick(defaultDoubanTimeout, 0, 0),
+		Steam:          pick(defaultSteamTimeout, 0, 0),
 	}
 }
 
 // providerTimeoutSet is the resolved request timeout of every provider.
 type providerTimeoutSet struct {
-	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd, Metacritic, RottenTomatoes, IMDb, Douban time.Duration
+	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd, Metacritic, RottenTomatoes, IMDb, Douban, Steam time.Duration
 }
 
 func exitCodeFor(code string) int {

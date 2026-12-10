@@ -128,6 +128,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/imdb/{tconst}", s.getOnly(s.handleIMDb))
 	mux.HandleFunc("/rss/douban/search/{query}", s.getOnly(s.handleDoubanSearch))
 	mux.HandleFunc("/rss/douban/{kind}/{id}", s.getOnly(s.handleDouban))
+	mux.HandleFunc("/rss/steam/news/{appid}", s.getOnly(s.handleSteamNews))
+	mux.HandleFunc("/rss/steam/players/{appid}", s.getOnly(s.handleSteamPlayers))
+	mux.HandleFunc("/rss/steam/specials", s.getOnly(s.handleSteamFeatured))
+	mux.HandleFunc("/rss/steam/new-releases", s.getOnly(s.handleSteamFeatured))
+	mux.HandleFunc("/rss/steam/top-sellers", s.getOnly(s.handleSteamFeatured))
+	mux.HandleFunc("/rss/steam/coming-soon", s.getOnly(s.handleSteamFeatured))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -171,6 +177,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/rottentomatoes", s.getOnly(s.handleAPIRottenTomatoes))
 	mux.HandleFunc("/api/v1/imdb", s.getOnly(s.handleAPIIMDb))
 	mux.HandleFunc("/api/v1/douban", s.getOnly(s.handleAPIDouban))
+	mux.HandleFunc("/api/v1/steam", s.getOnly(s.handleAPISteam))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1282,6 +1289,59 @@ func (s *Server) handleAPIDouban(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.serveJSON(w, "douban", f, err, meta)
+}
+
+// -------------------------------------------------------------------- Steam
+
+// handleSteamNews serves one app's news feed.
+func (s *Server) handleSteamNews(w http.ResponseWriter, r *http.Request) {
+	appid := strings.TrimSuffix(r.PathValue("appid"), ".xml")
+	limit := limitParam(r, feed.DefaultSteamLimit, feed.MaxSteamLimit)
+	f, err := s.cfg.Service.GetSteamNews(r.Context(), appid, limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.SteamNewsTTL().Seconds()))
+}
+
+// handleSteamPlayers serves one app's player-count history.
+func (s *Server) handleSteamPlayers(w http.ResponseWriter, r *http.Request) {
+	appid := strings.TrimSuffix(r.PathValue("appid"), ".xml")
+	limit := limitParam(r, feed.DefaultSteamLimit, feed.MaxSteamLimit)
+	f, err := s.cfg.Service.GetSteamPlayers(r.Context(), appid, limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.SteamPlayersTTL().Seconds()))
+}
+
+// handleSteamFeatured serves one store category (specials, new releases, top
+// sellers, coming soon).
+func (s *Server) handleSteamFeatured(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/rss/steam/"), ".xml")
+	limit := limitParam(r, feed.DefaultSteamLimit, feed.MaxSteamLimit)
+	f, err := s.cfg.Service.GetSteamFeatured(r.Context(), kind, limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.SteamFeaturedTTL().Seconds()))
+}
+
+// handleAPISteam returns any Steam feed as JSON.
+func (s *Server) handleAPISteam(w http.ResponseWriter, r *http.Request) {
+	kind := strings.TrimSpace(r.URL.Query().Get("feed"))
+	appid := strings.TrimSpace(r.URL.Query().Get("appid"))
+	limit := limitParam(r, feed.DefaultSteamLimit, feed.MaxSteamLimit)
+	refresh := refreshParam(r)
+
+	var f *feed.Feed
+	var err error
+	switch strings.ToLower(kind) {
+	case "news":
+		f, err = s.cfg.Service.GetSteamNews(r.Context(), appid, limit, refresh)
+	case "players":
+		f, err = s.cfg.Service.GetSteamPlayers(r.Context(), appid, limit, refresh)
+	case "", "specials", "new-releases", "new_releases", "top-sellers", "top_sellers", "coming-soon", "coming_soon":
+		f, err = s.cfg.Service.GetSteamFeatured(r.Context(), kind, limit, refresh)
+	default:
+		err = &apperr.Error{Code: apperr.CodeBadRequest, Message: "invalid steam feed " + kind}
+	}
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"feed": kind, "appid": appid}
+	}
+	s.serveJSON(w, "steam", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket
