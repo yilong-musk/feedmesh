@@ -17,6 +17,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/douyin"
 	"github.com/yilong-musk/feedmesh/internal/github"
 	"github.com/yilong-musk/feedmesh/internal/guard"
+	"github.com/yilong-musk/feedmesh/internal/imdb"
 	"github.com/yilong-musk/feedmesh/internal/letterboxd"
 	"github.com/yilong-musk/feedmesh/internal/linuxdo"
 	"github.com/yilong-musk/feedmesh/internal/logx"
@@ -133,6 +134,7 @@ type Clients struct {
 	Letterboxd     *letterboxd.Client
 	Metacritic     *metacritic.Client
 	RottenTomatoes *rottentomatoes.Client
+	IMDb           *imdb.Client
 }
 
 type Service struct {
