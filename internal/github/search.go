@@ -189,8 +189,16 @@ func (c *Client) RisingRepos(ctx context.Context, limit int) (*SearchResult, err
 	}, nil
 }
 
-// search performs one anonymous Search API request.
-func (c *Client) search(ctx context.Context, query, sortBy string, perPage int) (*searchResponse, error) {
+// searchReply is one Search API response before it is decoded.
+type searchReply struct {
+	status    int
+	remaining string
+	body      []byte
+}
+
+// searchOnce performs one Search API request. The caller decides whether it
+// carries the token, so an anonymous budget failure can be retried with it.
+func (c *Client) searchOnce(ctx context.Context, query, sortBy string, perPage int, authenticated bool) (*searchReply, error) {
 	if perPage <= 0 || perPage > 100 {
 		perPage = 30
 	}
@@ -208,7 +216,7 @@ func (c *Client) search(ctx context.Context, query, sortBy string, perPage int) 
 	req.Header.Set("User-Agent", c.ua)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
-	if c.token != "" {
+	if authenticated && c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
 	resp, err := c.http.Do(req)
@@ -220,25 +228,53 @@ func (c *Client) search(ctx context.Context, query, sortBy string, perPage int) 
 	if err != nil {
 		return nil, fmt.Errorf("github search read failed: %w", err)
 	}
-	switch resp.StatusCode {
+	return &searchReply{
+		status:    resp.StatusCode,
+		remaining: resp.Header.Get("X-RateLimit-Remaining"),
+		body:      body,
+	}, nil
+}
+
+// search reads the Search API. The anonymous request goes first because the
+// token is a fallback, not the default: when another process on the same
+// address has spent the 10-per-minute budget, the configured token buys a
+// second attempt on its own 30-per-minute budget.
+func (c *Client) search(ctx context.Context, query, sortBy string, perPage int) (*searchResponse, error) {
+	reply, err := c.searchOnce(ctx, query, sortBy, perPage, false)
+	if err != nil {
+		return nil, err
+	}
+	if rateLimited(reply) && c.token != "" {
+		reply, err = c.searchOnce(ctx, query, sortBy, perPage, true)
+		if err != nil {
+			return nil, err
+		}
+	}
+	switch reply.status {
 	case http.StatusOK:
 	case http.StatusForbidden, http.StatusTooManyRequests:
 		// Both statuses mean "slow down" when the remaining budget is zero;
 		// a bare 403 is a block.
-		if resp.Header.Get("X-RateLimit-Remaining") == "0" {
+		if reply.remaining == "0" {
 			return nil, ErrRateLimited
 		}
 		return nil, ErrBlocked
 	case http.StatusNotFound:
 		return nil, ErrNotFound
 	default:
-		return nil, fmt.Errorf("%w: HTTP %d", ErrSearchUnavailable, resp.StatusCode)
+		return nil, fmt.Errorf("%w: HTTP %d", ErrSearchUnavailable, reply.status)
 	}
 	var doc searchResponse
-	if err := json.Unmarshal(body, &doc); err != nil {
+	if err := json.Unmarshal(reply.body, &doc); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrSearchUnavailable, err)
 	}
 	return &doc, nil
+}
+
+// rateLimited reports whether a reply means the request budget is gone.
+func rateLimited(reply *searchReply) bool {
+	return reply.status == http.StatusTooManyRequests ||
+		(reply.status == http.StatusForbidden && reply.remaining == "0")
 }
 
 // toSearchRepo converts one Search API item.

@@ -1093,7 +1093,7 @@ COMMANDS
   serve                     Run the HTTP service
       --listen <addr>       Listen address (default 127.0.0.1:3000, env FEEDMESH_LISTEN; legacy WEIBO_RSS_PRO_LISTEN / WEIBO_RSS_LISTEN)
       --token <token>       Require "Authorization: Bearer <token>"; env FEEDMESH_TOKEN
-      --github-token <t>    Authenticate GitHub Search API (new/rising); env FEEDMESH_GITHUB_TOKEN or GITHUB_TOKEN
+      --github-token <t>    Fallback token for GitHub Search API (used after an anonymous rate limit); env FEEDMESH_GITHUB_TOKEN or GITHUB_TOKEN
       --rate-limit <n>      Per-IP requests per minute (0 disables; env FEEDMESH_RATE_LIMIT)
   fetch <uid|domain>        Print one account's timeline
       --json                Emit one line of JSON instead of RSS

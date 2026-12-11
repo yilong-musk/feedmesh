@@ -139,7 +139,7 @@ The unit uses systemd's `%h` / `%C` expansion for the home and cache directories
 
 | Command | What it does |
 |---|---|
-| `serve --listen <addr>` | Start the HTTP server; optional `--token` / `--rate-limit`; `--github-token` (env `FEEDMESH_GITHUB_TOKEN`) authenticates the GitHub Search API feeds |
+| `serve --listen <addr>` | Start the HTTP server; optional `--token` / `--rate-limit`; `--github-token` (env `FEEDMESH_GITHUB_TOKEN`) is a fallback used only after an anonymous GitHub Search API rate limit |
 | `fetch <uid\|domain>` | Print one Weibo account timeline (RSS; `--json` prints a single JSON line) |
 | `doctor [--uid <uid>]` | Probe visitor, getIndex and statuses in order |
 | `doctor --x-handle <handle>` | Probe the X instance pool and each mirror for a handle |
