@@ -82,10 +82,10 @@ type Config struct {
 	APIBaseURL string
 	Timeout    time.Duration
 	UserAgent  string
-	// Token authenticates Search API requests. Empty keeps the anonymous
-	// limit (10 requests per minute per IP); a token raises it to 30 per
-	// minute for the token's user and stops sharing the IP's budget.
-	// HTML and Atom reads never send it.
+	// Token is an optional fallback for Search API requests. Calls go
+	// anonymous first; when that budget is exhausted (403 with remaining 0,
+	// or 429) and a token is set, the request is retried once with it. Empty
+	// keeps pure anonymous behavior. HTML and Atom reads never send it.
 	Token string
 }
 

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -149,7 +150,7 @@ func TestSearchPageLink(t *testing.T) {
 	}
 }
 
-func TestSearchTokenIsSentOnlyToTheAPI(t *testing.T) {
+func TestSearchPrefersAnonymousAndNeverSendsTokenToHTML(t *testing.T) {
 	var searchAuth, htmlAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -165,24 +166,49 @@ func TestSearchTokenIsSentOnlyToTheAPI(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	// A configured token must not be spent while the anonymous budget works.
 	authed := New(Config{BaseURL: srv.URL, APIBaseURL: srv.URL, Token: "test-token"})
 	if _, err := authed.search(context.Background(), "stars:>1", "stars", 1); err != nil {
 		t.Fatalf("search: %v", err)
 	}
-	if searchAuth != "Bearer test-token" {
-		t.Fatalf("search Authorization = %q", searchAuth)
+	if searchAuth != "" {
+		t.Fatalf("search sent Authorization = %q; the anonymous call goes first", searchAuth)
 	}
 	// The body does not parse, but the request has already been recorded.
 	_, _ = authed.Trending(context.Background(), "daily", "", 1)
 	if htmlAuth != "" {
 		t.Fatalf("trending sent Authorization = %q; the HTML host must stay anonymous", htmlAuth)
 	}
+}
 
-	anonymous := New(Config{BaseURL: srv.URL, APIBaseURL: srv.URL})
-	if _, err := anonymous.search(context.Background(), "stars:>1", "stars", 1); err != nil {
-		t.Fatalf("anonymous search: %v", err)
+func TestSearchFallsBackToTokenWhenAnonymousIsRateLimited(t *testing.T) {
+	var mu sync.Mutex
+	var auths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		auths = append(auths, r.Header.Get("Authorization"))
+		attempt := len(auths)
+		mu.Unlock()
+		if attempt == 1 {
+			w.Header().Set("X-RateLimit-Remaining", "0")
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(`{"total_count":0,"items":[]}`))
+	}))
+	defer srv.Close()
+
+	c := New(Config{BaseURL: srv.URL, APIBaseURL: srv.URL, Token: "backup-token"})
+	if _, err := c.search(context.Background(), "stars:>1", "stars", 1); err != nil {
+		t.Fatalf("search: %v", err)
 	}
-	if searchAuth != "" {
-		t.Fatalf("anonymous search sent Authorization = %q", searchAuth)
+	if len(auths) != 2 {
+		t.Fatalf("calls = %d, want 2 (anonymous then token)", len(auths))
+	}
+	if auths[0] != "" {
+		t.Fatalf("first call sent Authorization = %q", auths[0])
+	}
+	if auths[1] != "Bearer backup-token" {
+		t.Fatalf("fallback Authorization = %q", auths[1])
 	}
 }
