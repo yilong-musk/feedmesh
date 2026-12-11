@@ -208,6 +208,9 @@ func (c *Client) search(ctx context.Context, query, sortBy string, perPage int) 
 	req.Header.Set("User-Agent", c.ua)
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("github search request failed: %w", err)

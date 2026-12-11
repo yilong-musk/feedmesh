@@ -123,6 +123,7 @@ type options struct {
 	uid             string
 	handle          string
 	token           string
+	githubToken     string
 	rateLimit       int
 	rateLimitSet    bool
 	xHandle         string
@@ -263,6 +264,8 @@ func parseArgs(args []string) (string, []string, *options, error) {
 				err = boolFlag(&o.noXEnrich)
 			case "--token":
 				err = strFlag(&o.token)
+			case "--github-token":
+				err = strFlag(&o.githubToken)
 			case "--rate-limit":
 				var raw string
 				if err = strFlag(&raw); err == nil {
@@ -351,6 +354,9 @@ func envFirst(names ...string) string {
 func applyEnv(o *options) {
 	if o.token == "" {
 		o.token = envFirst("FEEDMESH_TOKEN")
+	}
+	if o.githubToken == "" {
+		o.githubToken = envFirst("FEEDMESH_GITHUB_TOKEN", "GITHUB_TOKEN")
 	}
 	if !o.rateLimitSet {
 		if raw := envFirst("FEEDMESH_RATE_LIMIT"); raw != "" {
@@ -442,7 +448,7 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	tt := trumpstruth.New(trumpstruth.Config{Timeout: to.TrumpTruth})
 	th := threads.New(threads.Config{Timeout: to.Threads})
 	ph := pornhub.New(pornhub.Config{Timeout: to.Pornhub})
-	gh := github.New(github.Config{Timeout: to.GitHub})
+	gh := github.New(github.Config{Timeout: to.GitHub, Token: o.githubToken})
 	lb := letterboxd.New(letterboxd.Config{Timeout: to.Letterboxd})
 	mc := metacritic.New(metacritic.Config{Timeout: to.Metacritic})
 	rt := rottentomatoes.New(rottentomatoes.Config{Timeout: to.RottenTomatoes})
@@ -1087,6 +1093,7 @@ COMMANDS
   serve                     Run the HTTP service
       --listen <addr>       Listen address (default 127.0.0.1:3000, env FEEDMESH_LISTEN; legacy WEIBO_RSS_PRO_LISTEN / WEIBO_RSS_LISTEN)
       --token <token>       Require "Authorization: Bearer <token>"; env FEEDMESH_TOKEN
+      --github-token <t>    Authenticate GitHub Search API (new/rising); env FEEDMESH_GITHUB_TOKEN or GITHUB_TOKEN
       --rate-limit <n>      Per-IP requests per minute (0 disables; env FEEDMESH_RATE_LIMIT)
   fetch <uid|domain>        Print one account's timeline
       --json                Emit one line of JSON instead of RSS

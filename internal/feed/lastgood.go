@@ -23,6 +23,12 @@ const hotStaleWindow = time.Hour
 // still a useful feed and beats a 5xx.
 const linuxdoStaleWindow = 24 * time.Hour
 
+// githubDiscoveryStaleWindow keeps the new/rising listings for a week. Their
+// main consumer is a daily digest, so the six-hour default never survives to
+// the next run: one anonymous Search API 429 would erase the section. A
+// week-old ranking still lists real young repositories and is marked degraded.
+const githubDiscoveryStaleWindow = 7 * 24 * time.Hour
+
 // failureBackoff is how long a key that just failed is answered from its last
 // good entry before another upstream attempt is made. Without it a reader that
 // keeps polling a degraded 200 drives one full retry chain per poll, and the
@@ -39,6 +45,9 @@ func staleWindowFor(key string, ttl time.Duration) time.Duration {
 	}
 	if cachekey.LinuxDo.Owns(key) {
 		window = linuxdoStaleWindow
+	}
+	if key == cachekey.GitHub.Key("new") || key == cachekey.GitHub.Key("rising") {
+		window = githubDiscoveryStaleWindow
 	}
 	if ttl > window {
 		return ttl

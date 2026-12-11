@@ -494,7 +494,7 @@ Official site <https://www.pornhub.com> · Data source: the public model listing
 
 ## <img src="assets/github.png" width="28" height="28" align="absmiddle" alt="GitHub"> GitHub
 
-Official site <https://github.com> · Data source: GitHub's public Atom feeds (`/{owner}/{repo}/releases.atom`, `/{owner}/{repo}/commits/{ref}.atom`, `/{user}.atom`). No account, token, API key or browser.
+Official site <https://github.com> · Data source: GitHub's public Atom feeds (`/{owner}/{repo}/releases.atom`, `/{owner}/{repo}/commits/{ref}.atom`, `/{user}.atom`). The Atom reads need no account, token, API key or browser; `new` and `rising` optionally take a token (see below).
 
 | Content | RSS | JSON | Default | Max | Cache |
 |---|---|---|---|---|---|
@@ -510,9 +510,9 @@ Official site <https://github.com> · Data source: GitHub's public Atom feeds (`
 - Issues, pull requests and discussions publish no Atom feed (the paths answer 406 or 404), so they are not supported. Reading them needs the REST API, whose anonymous budget of 60 requests per hour would break the token-free design for more than one subscription.
 - `extra.kind` is `releases`, `commits` or `activity`; `extra.tag`, `extra.sha`, `extra.ref` and `extra.verb` carry the kind-specific value.
 - Trending reads the HTML listing (`/trending?since=daily|weekly|monthly`, optional `/trending/<language>`), keeps GitHub's ranking order, and carries 15–25 repositories. `extra.kind` is `trending`; `extra` includes `period`, `language`, `stars_today`, `stars_total`, `forks` and `contributors`. The page has no API and no feed, so a layout change fails loudly (`UPSTREAM_UNAVAILABLE`) instead of caching an empty listing.
-- `new` and `rising` use the anonymous Search API: `new` is repositories created in the last 7 days with at least 150 stars; `rising` looks back 90 days and keeps repositories at least 7 days old, 200–25,000 stars, forks ≥ max(10, 1% of stars), pushed within 10 days, sorted by average stars per day. The unauthenticated Search API allows 10 requests per minute; this service makes two per cache lifetime and keeps six hours of last-good data.
+- `new` and `rising` use the Search API: `new` is repositories created in the last 7 days with at least 150 stars; `rising` looks back 90 days and keeps repositories at least 7 days old, 200–25,000 stars, forks ≥ max(10, 1% of stars), pushed within 10 days, sorted by average stars per day. Anonymous Search API requests are limited to 10 per minute per IP, which a busy shared address can exhaust; set `FEEDMESH_GITHUB_TOKEN` (or `GITHUB_TOKEN`, or `--github-token`) to a public-read token for 30 per minute against the token's own budget. The token is sent only to `api.github.com`, never to the HTML or Atom hosts.
 - Parameters: `limit` 1–30 (trending 1–25), `refresh=1`.
-- Cache: fresh for 10 minutes (trending 30 minutes); the last good result is kept for six hours.
+- Cache: fresh for 10 minutes (trending 30 minutes); the last good result is kept for six hours, except `new` and `rising`, which keep it for seven days so a daily reader still gets the previous ranking (marked `degraded`) instead of an error.
 - A missing repository or user returns `USER_NOT_FOUND`; a malformed owner, repository, ref or user returns `BAD_REQUEST`; a `429` returns `RATE_LIMITED`; a 403 returns `UPSTREAM_BLOCKED`.
 - The activity feed is the whole public stream (pushes, stars, pull requests, deletions) and cannot be filtered to one repository.
 
