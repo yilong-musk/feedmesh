@@ -148,3 +148,41 @@ func TestSearchPageLink(t *testing.T) {
 		t.Fatalf("link = %q", link)
 	}
 }
+
+func TestSearchTokenIsSentOnlyToTheAPI(t *testing.T) {
+	var searchAuth, htmlAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/search/repositories":
+			searchAuth = r.Header.Get("Authorization")
+			_, _ = w.Write([]byte(`{"total_count":0,"items":[]}`))
+		case "/trending":
+			htmlAuth = r.Header.Get("Authorization")
+			_, _ = w.Write([]byte(`<html><body></body></html>`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	authed := New(Config{BaseURL: srv.URL, APIBaseURL: srv.URL, Token: "test-token"})
+	if _, err := authed.search(context.Background(), "stars:>1", "stars", 1); err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if searchAuth != "Bearer test-token" {
+		t.Fatalf("search Authorization = %q", searchAuth)
+	}
+	// The body does not parse, but the request has already been recorded.
+	_, _ = authed.Trending(context.Background(), "daily", "", 1)
+	if htmlAuth != "" {
+		t.Fatalf("trending sent Authorization = %q; the HTML host must stay anonymous", htmlAuth)
+	}
+
+	anonymous := New(Config{BaseURL: srv.URL, APIBaseURL: srv.URL})
+	if _, err := anonymous.search(context.Background(), "stars:>1", "stars", 1); err != nil {
+		t.Fatalf("anonymous search: %v", err)
+	}
+	if searchAuth != "" {
+		t.Fatalf("anonymous search sent Authorization = %q", searchAuth)
+	}
+}

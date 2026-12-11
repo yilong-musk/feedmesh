@@ -82,6 +82,11 @@ type Config struct {
 	APIBaseURL string
 	Timeout    time.Duration
 	UserAgent  string
+	// Token authenticates Search API requests. Empty keeps the anonymous
+	// limit (10 requests per minute per IP); a token raises it to 30 per
+	// minute for the token's user and stops sharing the IP's budget.
+	// HTML and Atom reads never send it.
+	Token string
 }
 
 // Client reads GitHub's public Atom feeds and Search API. It is safe for
@@ -90,6 +95,7 @@ type Client struct {
 	base    string
 	apiBase string
 	ua      string
+	token   string
 	http    *http.Client
 	now     func() time.Time
 }
@@ -112,6 +118,7 @@ func New(cfg Config) *Client {
 		base:    strings.TrimRight(cfg.BaseURL, "/"),
 		apiBase: strings.TrimRight(cfg.APIBaseURL, "/"),
 		ua:      cfg.UserAgent,
+		token:   strings.TrimSpace(cfg.Token),
 		http:    &http.Client{Timeout: cfg.Timeout},
 		now:     time.Now,
 	}
