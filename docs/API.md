@@ -404,15 +404,19 @@ curl -s 'http://127.0.0.1:3000/rss/douban/movie/35593344'
 curl -s 'http://127.0.0.1:3000/rss/douban/movie/35593344?type=review'
 curl -s 'http://127.0.0.1:3000/rss/douban/book/1084336'
 curl -s 'http://127.0.0.1:3000/rss/douban/search/%E5%B0%8F%E7%8E%8B%E5%AD%90?kind=book'
+curl -s 'http://127.0.0.1:3000/api/v1/douban?kind=movie&id=35593344&rating_only=1'
 ```
 
 - `{kind}` is `movie`, `book` or `music`; `{id}` is the numeric subject id from the Douban URL.
 - `?type=comment` (default) serves short comments from `/interests`; `?type=review` serves long reviews from `/reviews`.
+- `?rating_only=1` serves the subject's rating without reading the comment page. The response has an empty `items` array, the rating in `description`, and `meta.rating_only` set to `true`; it is the cheap path for score consumers. The subject is still subject to the usual `USER_NOT_FOUND` and timeout rules.
+- `limit` controls the upstream page width: `limit=1` reads one comment instead of the whole fifty-comment page, and a later wider request widens the cached page. The default is 20; short comments cap at 50 and long reviews at 20.
 - The API requires `Referer: https://m.douban.com/`; without it every call returns 400 `invalid_request_1284`. The client always sends it.
 - The long-review page is capped at 20 items; a larger `count` returns an empty list. Short comments accept up to 50.
-- Cached for 10 minutes, `Cache-Control: max-age=600`; the last good result is kept for six hours.
+- The subject and the comment page are cached separately for 10 minutes, `Cache-Control: max-age=600`; each last good result is kept for six hours.
+- If the comment page fails but the subject read succeeds, the response is still 200 with the subject rating, `degraded: true`, `source: "subject"` and `comments unavailable` (or `reviews unavailable`) in `description`; `items` is empty. A failed subject read remains an error.
 - `title` is the review title (or `author：excerpt` for a short comment). `extra.kind`, `extra.subject_id`, `extra.reviews`, `extra.rating` (raw 1–5), `extra.rating_scale`, `extra.subject_rating` (0–10), `extra.author`, `extra.ip_location`, `extra.status`, `extra.comments_count` and `extra.useful_count`.
-- A missing subject returns `USER_NOT_FOUND` (404); a malformed kind, id or type returns `BAD_REQUEST` (400); an API rejection or transport failure returns `UPSTREAM_UNAVAILABLE` (504).
+- A missing subject returns `USER_NOT_FOUND` (404); a malformed kind, id or type returns `BAD_REQUEST` (400); a timeout returns `TIMEOUT` (504); another transport failure or 5xx returns `UPSTREAM_UNAVAILABLE` (504).
 
 ### `GET /rss/steam/news/{appid}` and the store categories
 
