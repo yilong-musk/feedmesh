@@ -1243,8 +1243,9 @@ func (s *Server) handleDouban(w http.ResponseWriter, r *http.Request) {
 	reviews := strings.TrimSpace(r.URL.Query().Get("type"))
 	limit := limitParam(r, feed.DefaultDoubanLimit, feed.MaxDoubanLimit)
 	refresh := refreshParam(r)
+	ratingOnly := r.URL.Query().Get("rating_only") == "1"
 
-	f, err := s.cfg.Service.GetDouban(r.Context(), kind, id, reviews, limit, refresh)
+	f, err := s.cfg.Service.GetDouban(r.Context(), kind, id, reviews, limit, refresh, ratingOnly)
 	s.serveFeed(w, r, f, err, int(feed.DoubanTTL().Seconds()))
 }
 
@@ -1257,8 +1258,9 @@ func (s *Server) handleDoubanSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	limit := limitParam(r, feed.DefaultDoubanLimit, feed.MaxDoubanLimit)
 	refresh := refreshParam(r)
+	ratingOnly := r.URL.Query().Get("rating_only") == "1"
 
-	f, err := s.cfg.Service.GetDoubanSearch(r.Context(), query, kind, limit, refresh)
+	f, err := s.cfg.Service.GetDoubanSearch(r.Context(), query, kind, limit, refresh, ratingOnly)
 	s.serveFeed(w, r, f, err, int(feed.DoubanTTL().Seconds()))
 }
 
@@ -1273,19 +1275,23 @@ func (s *Server) handleAPIDouban(w http.ResponseWriter, r *http.Request) {
 	reviews := strings.TrimSpace(r.URL.Query().Get("type"))
 	limit := limitParam(r, feed.DefaultDoubanLimit, feed.MaxDoubanLimit)
 	refresh := refreshParam(r)
+	ratingOnly := r.URL.Query().Get("rating_only") == "1"
 
 	var f *feed.Feed
 	var err error
 	if q != "" {
-		f, err = s.cfg.Service.GetDoubanSearch(r.Context(), q, kind, limit, refresh)
+		f, err = s.cfg.Service.GetDoubanSearch(r.Context(), q, kind, limit, refresh, ratingOnly)
 	} else {
-		f, err = s.cfg.Service.GetDouban(r.Context(), kind, id, reviews, limit, refresh)
+		f, err = s.cfg.Service.GetDouban(r.Context(), kind, id, reviews, limit, refresh, ratingOnly)
 	}
 	var meta map[string]any
 	if f != nil {
 		meta = map[string]any{"kind": kind, "id": id}
 		if q != "" {
 			meta["q"] = q
+		}
+		if ratingOnly {
+			meta["rating_only"] = true
 		}
 	}
 	s.serveJSON(w, "douban", f, err, meta)

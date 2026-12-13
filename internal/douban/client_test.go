@@ -152,6 +152,24 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+// TestTimeoutWrapsDeadline makes sure the client timeout stays reachable
+// through errors.Is: the feed layer classifies TIMEOUT from that chain.
+func TestTimeoutWrapsDeadline(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(50 * time.Millisecond)
+		_, _ = w.Write([]byte(subjectJSON))
+	}))
+	t.Cleanup(srv.Close)
+	c := New(Config{BaseURL: srv.URL, Timeout: 10 * time.Millisecond})
+	_, err := c.Subject(context.Background(), KindMovie, "35593344")
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want context.DeadlineExceeded in the chain", err)
+	}
+	if !errors.Is(err, ErrUpstream) {
+		t.Fatalf("err = %v, want ErrUpstream in the chain", err)
+	}
+}
+
 func TestNormalize(t *testing.T) {
 	for _, raw := range []string{"movie", "BOOK", " music "} {
 		if _, err := NormalizeKind(raw); err != nil {

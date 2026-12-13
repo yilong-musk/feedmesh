@@ -599,14 +599,18 @@ Official site <https://www.douban.com> · Data source: the mobile rexxar API (`m
 |---|---|---|---|---|---|
 | Short comments | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` | 20 | 50 | 10 minutes |
 | Long reviews | `/rss/douban/{movie\|book\|music}/{id}?type=review` | `…&type=review` | 20 | 20 | 10 minutes |
+| Subject rating | `/rss/douban/{movie\|book\|music}/{id}?rating_only=1` | `…&rating_only=1` | - | - | 10 minutes |
 
 - The desktop pages (`movie.douban.com`) answer a 302 to `sec.douban.com`, but the mobile API answers JSON for movies, books and music with the same shape.
 - A missing `Referer` returns 400 `invalid_request_1284`; the client always sends it.
+- `rating_only=1` skips the comment page and returns the subject rating only: `items` is empty, the rating is in `description`, and `meta.rating_only` is `true`. This is the cheap path for score consumers.
+- `limit` controls the upstream page width. A `limit=1` read fetches one comment, not the whole fifty-comment page; a later wider request widens the cached page.
+- If the comment page fails but the subject read succeeds, the response stays 200 with the rating, `degraded: true`, `source: "subject"` and `comments unavailable` (or `reviews unavailable`) in `description`.
 - Short comments (`/interests`) carry the 1–5 star rating, the author, the IP location and the watch status; long reviews (`/reviews`) carry the title, the abstract, the author, the useful count and the attached photos.
 - The long-review page is capped at 20 items: asking for 50 returns an empty list instead of a larger page.
 - `extra.kind`, `subject_id`, `reviews`, `rating` (raw 1–5), `rating_scale`, `subject_rating` (0–10), `author`, `ip_location`, `status`, `comments_count`, `useful_count`.
 - `m.douban.com/robots.txt` does not disallow the subject or review endpoints (only notification_chart, market and search pages).
-- A malformed kind, id or stream returns `BAD_REQUEST`; a missing subject returns `USER_NOT_FOUND`; an API rejection or transport failure returns `UPSTREAM_UNAVAILABLE`.
+- A malformed kind, id or stream returns `BAD_REQUEST`; a missing subject returns `USER_NOT_FOUND`; a timeout returns `TIMEOUT`; another transport failure or 5xx returns `UPSTREAM_UNAVAILABLE`.
 
 ---
 

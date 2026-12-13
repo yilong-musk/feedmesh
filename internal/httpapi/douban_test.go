@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,9 +31,52 @@ const doubanSearch = `{"subjects":{"total":175,"items":[
 {"target":{"id":"35593344","title":"奥本海默","year":"2023","cover_url":"https://qnmob3-sign.doubanio.com/p2876555451.jpg","rating":{"count":855638,"value":8.8},"card_subtitle":"美国 英国 / 剧情 传记 历史"},"target_type":"movie"}
 ]}}`
 
+// doubanProbe records the upstream paths one test made and can make the
+// comment or subject endpoint slow/fail on purpose.
+type doubanProbe struct {
+	mu           sync.Mutex
+	calls        []string
+	failComments bool
+	delaySubject time.Duration
+}
+
+func (p *doubanProbe) record(r *http.Request) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	p.calls = append(p.calls, r.URL.RequestURI())
+	p.mu.Unlock()
+}
+
+func (p *doubanProbe) snapshot() []string {
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]string, len(p.calls))
+	copy(out, p.calls)
+	return out
+}
+
 func newDoubanServer(t *testing.T) http.Handler {
+	return newDoubanServerWith(t, 2*time.Second, nil)
+}
+
+func newDoubanServerWith(t *testing.T, timeout time.Duration, probe *doubanProbe) http.Handler {
 	t.Helper()
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if probe != nil {
+			probe.record(r)
+			if probe.delaySubject > 0 && r.URL.Path == "/rexxar/api/v2/movie/35593344" {
+				time.Sleep(probe.delaySubject)
+			}
+			if probe.failComments && strings.HasSuffix(r.URL.Path, "/interests") {
+				http.Error(w, "upstream down", http.StatusInternalServerError)
+				return
+			}
+		}
 		switch {
 		case r.URL.Path == "/rexxar/api/v2/movie/35593344":
 			_, _ = w.Write([]byte(doubanSubject))
@@ -53,7 +97,7 @@ func newDoubanServer(t *testing.T) http.Handler {
 		t.Fatal(err)
 	}
 	svc := feed.NewService(feed.Clients{
-		Douban: douban.New(douban.Config{BaseURL: upstream.URL, Timeout: 2 * time.Second}),
+		Douban: douban.New(douban.Config{BaseURL: upstream.URL, Timeout: timeout}),
 	}, c, logx.Discard(), feed.DefaultTTLs())
 	api := httpapi.New(httpapi.Config{
 		Version: "test",
@@ -152,6 +196,121 @@ func TestDoubanJSON(t *testing.T) {
 	}
 	if it.Extra.CommentsCount != 645 || len(it.Images) != 1 {
 		t.Fatalf("extra/images = %+v / %v", it.Extra, it.Images)
+	}
+}
+
+func TestDoubanRatingOnlySkipsComments(t *testing.T) {
+	probe := &doubanProbe{}
+	h := newDoubanServerWith(t, 2*time.Second, probe)
+	rec := get(t, h, "/api/v1/douban?kind=movie&id=35593344&rating_only=1")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Description string `json:"description"`
+		Meta        struct {
+			RatingOnly bool `json:"rating_only"`
+		} `json:"meta"`
+		Items []any `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Items) != 0 {
+		t.Fatalf("items = %d, want 0", len(body.Items))
+	}
+	if !strings.Contains(body.Description, "Douban rating 8.8/10") {
+		t.Fatalf("description = %q", body.Description)
+	}
+	if !body.Meta.RatingOnly {
+		t.Fatalf("meta = %+v", body.Meta)
+	}
+	for _, call := range probe.snapshot() {
+		if strings.Contains(call, "/interests") || strings.Contains(call, "/reviews") {
+			t.Fatalf("rating-only read the comment page: %q", call)
+		}
+	}
+}
+
+func TestDoubanLimitControlsUpstreamPage(t *testing.T) {
+	probe := &doubanProbe{}
+	h := newDoubanServerWith(t, 2*time.Second, probe)
+	for _, path := range []string{
+		"/rss/douban/movie/35593344?limit=1&refresh=1",
+		"/rss/douban/movie/35593344?limit=20&refresh=1",
+	} {
+		if rec := get(t, h, path); rec.Code != http.StatusOK {
+			t.Fatalf("%s status = %d body=%s", path, rec.Code, rec.Body.String())
+		}
+	}
+	var counts []string
+	for _, call := range probe.snapshot() {
+		if strings.Contains(call, "/interests") {
+			counts = append(counts, call)
+		}
+	}
+	if len(counts) != 2 {
+		t.Fatalf("comment calls = %v", counts)
+	}
+	if !strings.Contains(counts[0], "count=1") || !strings.Contains(counts[1], "count=20") {
+		t.Fatalf("comment page widths = %v", counts)
+	}
+}
+
+func TestDoubanCommentsFailureServesRating(t *testing.T) {
+	probe := &doubanProbe{failComments: true}
+	h := newDoubanServerWith(t, 2*time.Second, probe)
+	rec := get(t, h, "/api/v1/douban?kind=movie&id=35593344&limit=1&refresh=1")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Description string `json:"description"`
+		Degraded    bool   `json:"degraded"`
+		Source      string `json:"source"`
+		Items       []any  `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if !body.Degraded || body.Source != "subject" {
+		t.Fatalf("degraded/source = %v/%q", body.Degraded, body.Source)
+	}
+	if len(body.Items) != 0 {
+		t.Fatalf("items = %d, want 0", len(body.Items))
+	}
+	if !strings.Contains(body.Description, "Douban rating 8.8/10") ||
+		!strings.Contains(body.Description, "comments unavailable") {
+		t.Fatalf("description = %q", body.Description)
+	}
+	if got := rec.Header().Get("X-Feedmesh-Degraded"); got != "1" {
+		t.Fatalf("degraded header = %q", got)
+	}
+	if got := rec.Header().Get("X-Feedmesh-Source"); got != "subject" {
+		t.Fatalf("source header = %q", got)
+	}
+}
+
+func TestDoubanTimeoutIsClassified(t *testing.T) {
+	probe := &doubanProbe{delaySubject: 50 * time.Millisecond}
+	h := newDoubanServerWith(t, 10*time.Millisecond, probe)
+	rec := get(t, h, "/api/v1/douban?kind=movie&id=35593344&rating_only=1&refresh=1")
+	if rec.Code != http.StatusGatewayTimeout {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Error.Code != "TIMEOUT" {
+		t.Fatalf("code = %q body=%s", body.Error.Code, rec.Body.String())
+	}
+	if got := rec.Header().Get("X-Feedmesh-Code"); got != "TIMEOUT" {
+		t.Fatalf("error code header = %q", got)
 	}
 }
 

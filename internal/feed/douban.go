@@ -43,17 +43,27 @@ type doubanExtra struct {
 	UsefulCount   int     `json:"useful_count,omitempty"`
 }
 
-// doubanResult is one cached subject read.
+// doubanSubjectResult is one cached subject read. The subject is cached
+// separately from its comment page so a rating-only consumer never pays for
+// the page and a narrow comment request does not pin the cache at that width.
+type doubanSubjectResult struct {
+	Subject   douban.Subject `json:"subject"`
+	FetchedAt time.Time      `json:"fetched_at"`
+}
+
+// doubanResult is one rendered subject feed.
 type doubanResult struct {
-	Subject   douban.Subject
-	Comments  []douban.Comment
-	Total     int
-	FetchedAt time.Time
+	Subject             douban.Subject
+	Comments            []douban.Comment
+	Total               int
+	FetchedAt           time.Time
+	CommentsUnavailable bool
 }
 
 // GetDouban builds one subject feed: short comments by default, long reviews
-// through ?type=review.
-func (s *Service) GetDouban(ctx context.Context, kindRaw, idRaw, reviewsRaw string, limit int, refresh bool) (*Feed, error) {
+// through ?type=review. ratingOnly skips the comment page and serves only the
+// subject's rating; it is the cheap path for score consumers.
+func (s *Service) GetDouban(ctx context.Context, kindRaw, idRaw, reviewsRaw string, limit int, refresh, ratingOnly bool) (*Feed, error) {
 	if s.clients.Douban == nil {
 		return nil, &apperr.Error{Code: apperr.CodeInternal, Message: "douban provider is not configured"}
 	}
@@ -72,33 +82,83 @@ func (s *Service) GetDouban(ctx context.Context, kindRaw, idRaw, reviewsRaw stri
 	if limit <= 0 {
 		limit = DefaultDoubanLimit
 	}
-	if limit > MaxDoubanLimit {
-		limit = MaxDoubanLimit
+	maxLimit := MaxDoubanLimit
+	if stream == douban.ReviewsLong {
+		maxLimit = douban.MaxLongLimit
+	}
+	if limit > maxLimit {
+		limit = maxLimit
 	}
 
-	key := cachekey.Douban.Key("feed", string(kind), id, string(stream))
-	res, cached, degraded, err := fetchCached(ctx, s, key, doubanTTL, refresh,
-		func(ctx context.Context) (*doubanResult, error) {
+	subject, subjectCached, subjectDegraded, err := s.getDoubanSubject(ctx, kind, id, refresh)
+	if err != nil {
+		s.log.Warn("douban subject read failed",
+			"kind", string(kind), "id", id, "rating_only", ratingOnly, "error", err.Error())
+		return nil, doubanError(err, string(kind)+"/"+id)
+	}
+	if ratingOnly {
+		return doubanFeedRating(subject, kind, subjectCached, subjectDegraded), nil
+	}
+
+	// The page width follows the request. A limit=1 consumer therefore reads
+	// one comment, not the whole fifty-comment page; a later wider request
+	// widens the cached page through fetchCachedList.
+	commentsKey := cachekey.Douban.Key("comments", string(kind), id, string(stream))
+	page, commentsCached, commentsDegraded, err := fetchCachedList(ctx, s, commentsKey, doubanTTL, refresh, limit,
+		func(ctx context.Context, n int) ([]douban.Comment, error) {
+			comments, _, cerr := s.clients.Douban.Comments(ctx, kind, id, stream, 0, n)
+			return comments, cerr
+		})
+	if err != nil {
+		// A caller that disconnected gets no synthetic answer.
+		if errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+			return nil, doubanError(err, string(kind)+"/"+id)
+		}
+		// The subject (and its rating) is still useful when the comment page
+		// is slow or down: serve it marked degraded instead of a 5xx.
+		s.log.Warn("douban comments read failed, serving the subject rating",
+			"kind", string(kind), "id", id, "stream", string(stream), "error", err.Error())
+		return doubanFeed(&doubanResult{
+			Subject:             subject.Subject,
+			FetchedAt:           subject.FetchedAt,
+			CommentsUnavailable: true,
+		}, kind, stream, limit, subjectCached, true), nil
+	}
+
+	total := subject.Subject.CommentCount
+	if stream == douban.ReviewsLong {
+		total = subject.Subject.ReviewCount
+	}
+	if total == 0 {
+		total = len(page.Items)
+	}
+	fetchedAt := page.FetchedAt
+	if fetchedAt.IsZero() {
+		fetchedAt = subject.FetchedAt
+	}
+	return doubanFeed(&doubanResult{
+		Subject:   subject.Subject,
+		Comments:  page.Items,
+		Total:     total,
+		FetchedAt: fetchedAt,
+	}, kind, stream, limit, subjectCached && commentsCached, subjectDegraded || commentsDegraded), nil
+}
+
+// getDoubanSubject reads and caches the subject alone.
+func (s *Service) getDoubanSubject(ctx context.Context, kind douban.Kind, id string, refresh bool) (*doubanSubjectResult, bool, bool, error) {
+	key := cachekey.Douban.Key("subject", string(kind), id)
+	return fetchCached(ctx, s, key, doubanTTL, refresh,
+		func(ctx context.Context) (*doubanSubjectResult, error) {
 			subject, err := s.clients.Douban.Subject(ctx, kind, id)
 			if err != nil {
 				return nil, err
 			}
-			// Always read a full page so a narrow first request cannot pin
-			// the cache at that width.
-			comments, total, err := s.clients.Douban.Comments(ctx, kind, id, stream, 0, douban.MaxLimit)
-			if err != nil {
-				return nil, err
-			}
-			return &doubanResult{Subject: *subject, Comments: comments, Total: total, FetchedAt: time.Now().UTC()}, nil
+			return &doubanSubjectResult{Subject: *subject, FetchedAt: time.Now().UTC()}, nil
 		})
-	if err != nil {
-		return nil, doubanError(err, string(kind)+"/"+id)
-	}
-	return doubanFeed(res, kind, stream, limit, cached, degraded), nil
 }
 
 // GetDoubanSearch resolves a name and serves the first match's feed.
-func (s *Service) GetDoubanSearch(ctx context.Context, query, kindRaw string, limit int, refresh bool) (*Feed, error) {
+func (s *Service) GetDoubanSearch(ctx context.Context, query, kindRaw string, limit int, refresh, ratingOnly bool) (*Feed, error) {
 	if s.clients.Douban == nil {
 		return nil, &apperr.Error{Code: apperr.CodeInternal, Message: "douban provider is not configured"}
 	}
@@ -117,7 +177,42 @@ func (s *Service) GetDoubanSearch(ctx context.Context, query, kindRaw string, li
 	if len(items) == 0 {
 		return nil, &apperr.Error{Code: apperr.CodeUserNotFound, Message: "douban has no match for " + q}
 	}
-	return s.GetDouban(ctx, string(kind), items[0].ID, "", limit, refresh)
+	return s.GetDouban(ctx, string(kind), items[0].ID, "", limit, refresh, ratingOnly)
+}
+
+// doubanFeedRating renders the subject-only feed used by rating_only. It has
+// no items: the rating lives in the channel description.
+func doubanFeedRating(res *doubanSubjectResult, kind douban.Kind, cached, degraded bool) *Feed {
+	if res == nil {
+		return &Feed{Items: []Item{}, Cached: cached, Degraded: degraded}
+	}
+	name := doubanSubjectName(res.Subject)
+	return &Feed{
+		UID:         string(kind) + "/" + res.Subject.ID + "/rating",
+		ScreenName:  name,
+		Description: doubanRatingDescription(res.Subject),
+		FetchedAt:   res.FetchedAt.UTC(),
+		Cached:      cached,
+		Degraded:    degraded,
+		TitleText:   name + " — Douban rating",
+		LinkText:    doubanPageURL(kind, res.Subject.ID),
+		TTL:         int(doubanTTL.Minutes()),
+		Items:       []Item{},
+	}
+}
+
+// doubanRatingDescription is the subject-only summary: no comment count.
+func doubanRatingDescription(s douban.Subject) string {
+	parts := make([]string, 0, 2)
+	if s.Rating > 0 {
+		parts = append(parts, "Douban rating "+trimFloat(s.Rating)+"/10")
+	} else {
+		parts = append(parts, "Douban rating unavailable")
+	}
+	if s.Votes > 0 {
+		parts = append(parts, commaInt(int64(s.Votes))+" ratings")
+	}
+	return strings.Join(parts, " · ")
 }
 
 // doubanFeed maps one subject read onto the unified feed model.
@@ -175,13 +270,18 @@ func doubanFeed(res *doubanResult, kind douban.Kind, stream douban.Reviews, limi
 	if stream == douban.ReviewsLong {
 		label = "reviews"
 	}
+	source := ""
+	if res.CommentsUnavailable {
+		source = "subject"
+	}
 	return &Feed{
 		UID:         string(kind) + "/" + res.Subject.ID + "/" + string(stream),
 		ScreenName:  name,
-		Description: doubanDescription(res.Subject, stream, res.Total),
+		Description: doubanDescription(res.Subject, stream, res.Total, res.CommentsUnavailable),
 		FetchedAt:   res.FetchedAt.UTC(),
 		Cached:      cached,
 		Degraded:    degraded,
+		Source:      source,
 		TitleText:   name + " — Douban " + label,
 		LinkText:    pageURL,
 		TTL:         int(doubanTTL.Minutes()),
@@ -244,7 +344,7 @@ func doubanCommentHTML(c douban.Comment, pageURL string) string {
 }
 
 // doubanDescription summarises the subject.
-func doubanDescription(s douban.Subject, stream douban.Reviews, total int) string {
+func doubanDescription(s douban.Subject, stream douban.Reviews, total int, unavailable bool) string {
 	parts := make([]string, 0, 3)
 	if s.Rating > 0 {
 		parts = append(parts, "Douban rating "+trimFloat(s.Rating)+"/10")
@@ -256,7 +356,11 @@ func doubanDescription(s douban.Subject, stream douban.Reviews, total int) strin
 	if stream == douban.ReviewsLong {
 		label = "reviews"
 	}
-	parts = append(parts, commaInt(int64(total))+" "+label)
+	if unavailable {
+		parts = append(parts, label+" unavailable")
+	} else {
+		parts = append(parts, commaInt(int64(total))+" "+label)
+	}
 	return strings.Join(parts, " · ")
 }
 
@@ -288,6 +392,10 @@ func doubanError(err error, target string) error {
 		return err
 	}
 	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return &apperr.Error{Code: apperr.CodeTimeout, Message: "douban feed timed out", Err: err}
+	case errors.Is(err, context.Canceled):
+		return &apperr.Error{Code: apperr.CodeNetwork, Message: "douban request canceled", Err: err}
 	case errors.Is(err, douban.ErrInvalidKind), errors.Is(err, douban.ErrInvalidID),
 		errors.Is(err, douban.ErrInvalidReviews):
 		return &apperr.Error{Code: apperr.CodeBadRequest, Message: fmt.Sprintf("invalid douban target %q", target), Err: err}
@@ -301,8 +409,6 @@ func doubanError(err error, target string) error {
 		return &apperr.Error{Code: apperr.CodeUpstreamUnavailable, Message: "douban rejected the request for " + target, Err: err}
 	case errors.Is(err, douban.ErrBadResponse), errors.Is(err, douban.ErrUpstream):
 		return &apperr.Error{Code: apperr.CodeUpstreamUnavailable, Message: "douban feed for " + target + " is unavailable", Err: err}
-	case errors.Is(err, context.DeadlineExceeded):
-		return &apperr.Error{Code: apperr.CodeTimeout, Message: "douban feed timed out", Err: err}
 	default:
 		return &apperr.Error{Code: apperr.CodeNetwork, Message: err.Error(), Err: err}
 	}
