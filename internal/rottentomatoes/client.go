@@ -10,6 +10,7 @@ package rottentomatoes
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -46,12 +47,35 @@ var (
 
 var (
 	titleRe    = regexp.MustCompile(`(?is)<title>\s*(.*?)\s*\|\s*Rotten Tomatoes\s*</title>`)
-	criticsRe  = regexp.MustCompile(`(?is)slot="critics-score"[^>]*>\s*(\d+)%`)
-	audienceRe = regexp.MustCompile(`(?is)slot="audience-score"[^>]*>\s*(\d+)%`)
+	criticsRe  = regexp.MustCompile(`(?is)slot="critics-score"(?:\s[^>]*)?>\s*(\d+)%`)
+	audienceRe = regexp.MustCompile(`(?is)slot="audience-score"(?:\s[^>]*)?>\s*(\d+)%`)
 	reviewsRe  = regexp.MustCompile(`([0-9][0-9,]*) Reviews`)
 	ratingsRe  = regexp.MustCompile(`([0-9][0-9,]*\+?) (?:Verified )?Ratings`)
 	posterRe   = regexp.MustCompile(`(?is)<meta property="og:image" content="([^"]+)"`)
+
+	// The main scorecard is one <media-scorecard> element. Recommendation
+	// cards further down the page reuse the same critics-score and
+	// audience-score slots at smaller sizes, so every score read has to stay
+	// inside this block.
+	scorecardBlockRe = regexp.MustCompile(`(?is)<media-scorecard(?:\s[^>]*)?>(.*?)</media-scorecard\s*>`)
+	// The page also ships the same main scorecard as JSON, which states the
+	// review count without any markup ambiguity.
+	scorecardJSONRe = regexp.MustCompile(`(?is)<script[^>]*id="media-scorecard-json"[^>]*>(.*?)</script>`)
+	percentRe       = regexp.MustCompile(`^\s*(\d{1,3})%\s*$`)
+	bandedCountRe   = regexp.MustCompile(`^\s*([0-9][0-9,]*\+?)`)
 )
+
+// mediaScorecardJSON is the subset of media-scorecard-json this provider needs.
+type mediaScorecardJSON struct {
+	CriticsScore struct {
+		ScorePercent string `json:"scorePercent"`
+		ReviewCount  int    `json:"reviewCount"`
+	} `json:"criticsScore"`
+	AudienceScore struct {
+		ScorePercent      string `json:"scorePercent"`
+		BandedRatingCount string `json:"bandedRatingCount"`
+	} `json:"audienceScore"`
+}
 
 // Kind is the media type of a title.
 type Kind string
@@ -199,23 +223,92 @@ func parsePage(kind Kind, slug, html string) (*Scorecard, error) {
 		Kind:      kind,
 		FetchedAt: time.Now().UTC(),
 	}
-	if m := criticsRe.FindStringSubmatch(html); len(m) == 2 {
-		card.Tomatometer, _ = strconv.Atoi(m[1])
+	if sc, ok := parseScorecardJSON(html); ok {
+		card.Tomatometer = parsePercent(sc.CriticsScore.ScorePercent)
+		card.CriticReviews = sc.CriticsScore.ReviewCount
+		card.Popcornmeter = parsePercent(sc.AudienceScore.ScorePercent)
+		card.AudienceRatings = parseBandedCount(sc.AudienceScore.BandedRatingCount)
+	} else if m := scorecardBlockRe.FindStringSubmatch(html); len(m) == 2 {
+		block := m[1]
+		if m := criticsRe.FindStringSubmatch(block); len(m) == 2 {
+			card.Tomatometer, _ = strconv.Atoi(m[1])
+		}
+		if m := audienceRe.FindStringSubmatch(block); len(m) == 2 {
+			card.Popcornmeter, _ = strconv.Atoi(m[1])
+		}
+		if m := reviewsRe.FindStringSubmatch(block); len(m) == 2 {
+			card.CriticReviews = atoiCount(m[1])
+		}
+		if m := ratingsRe.FindStringSubmatch(block); len(m) == 2 {
+			card.AudienceRatings = strings.TrimSpace(m[1])
+		}
 	}
-	if m := audienceRe.FindStringSubmatch(html); len(m) == 2 {
-		card.Popcornmeter, _ = strconv.Atoi(m[1])
+	// A percentage without reviews or ratings behind it is not this title's
+	// score: unrated titles still render recommendation cards that carry the
+	// same score slots, and those percentages belong to other films. Drop
+	// them rather than reporting a foreign score as the title's own.
+	if card.CriticReviews == 0 {
+		card.Tomatometer = 0
 	}
-	if m := reviewsRe.FindStringSubmatch(html); len(m) == 2 {
-		card.CriticReviews = atoiCount(m[1])
-	}
-	if m := ratingsRe.FindStringSubmatch(html); len(m) == 2 {
-		card.AudienceRatings = strings.TrimSpace(m[1])
+	if audienceCount(card.AudienceRatings) == 0 {
+		card.Popcornmeter = 0
 	}
 	if m := posterRe.FindStringSubmatch(html); len(m) == 2 {
 		card.PosterURL = safeURL(strings.TrimSpace(m[1]))
 	}
 	return card, nil
 }
+
+// parseScorecardJSON reads the embedded media-scorecard-json block.
+func parseScorecardJSON(html string) (*mediaScorecardJSON, bool) {
+	m := scorecardJSONRe.FindStringSubmatch(html)
+	if len(m) != 2 {
+		return nil, false
+	}
+	var sc mediaScorecardJSON
+	if err := json.Unmarshal([]byte(m[1]), &sc); err != nil {
+		return nil, false
+	}
+	if sc.CriticsScore.ScorePercent == "" && sc.CriticsScore.ReviewCount == 0 &&
+		sc.AudienceScore.ScorePercent == "" && sc.AudienceScore.BandedRatingCount == "" {
+		return nil, false
+	}
+	return &sc, true
+}
+
+// parsePercent turns "93%" into 93; anything else is unrated.
+func parsePercent(raw string) int {
+	m := percentRe.FindStringSubmatch(raw)
+	if len(m) != 2 {
+		return 0
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil || n < 0 || n > 100 {
+		return 0
+	}
+	return n
+}
+
+// parseBandedCount turns "10,000+ Verified Ratings" into "10,000+".
+func parseBandedCount(raw string) string {
+	m := bandedCountRe.FindStringSubmatch(raw)
+	if len(m) != 2 {
+		return ""
+	}
+	return m[1]
+}
+
+// audienceCount is the number a banded audience count starts with.
+func audienceCount(raw string) int {
+	banded := parseBandedCount(raw)
+	banded = strings.TrimSuffix(banded, "+")
+	n, _ := strconv.Atoi(strings.ReplaceAll(banded, ",", ""))
+	return n
+}
+
+// AudienceCount is the numeric head of a banded audience count
+// ("25,000+ Verified Ratings" reports 25000).
+func AudienceCount(raw string) int { return audienceCount(raw) }
 
 // atoiCount parses "25,000" into 25000.
 func atoiCount(s string) int {
