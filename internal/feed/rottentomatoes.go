@@ -61,6 +61,36 @@ type rtEvent struct {
 	PrevAudienceRatings string    `json:"prev_audience_ratings,omitempty"`
 }
 
+// rtConsistent reports whether a recorded score can be real: a percentage
+// always has reviews or ratings behind it. Entries written before the parser
+// stopped reading recommendation cards can violate this, and such a score must
+// not become the "previous" side of a reported change.
+func rtConsistent(tomatometer, popcornmeter, criticReviews int, audienceRatings string) bool {
+	if tomatometer != 0 && criticReviews == 0 {
+		return false
+	}
+	if popcornmeter != 0 && rottentomatoes.AudienceCount(audienceRatings) == 0 {
+		return false
+	}
+	return true
+}
+
+// rtSnapshotConsistent applies rtConsistent to a snapshot.
+func rtSnapshotConsistent(s rtSnapshot) bool {
+	return rtConsistent(s.Tomatometer, s.Popcornmeter, s.CriticReviews, s.AudienceRatings)
+}
+
+// rtConsistentEvents drops events a correct parser cannot produce.
+func rtConsistentEvents(events []rtEvent) []rtEvent {
+	kept := make([]rtEvent, 0, len(events))
+	for _, ev := range events {
+		if rtConsistent(ev.Tomatometer, ev.Popcornmeter, ev.CriticReviews, ev.AudienceRatings) {
+			kept = append(kept, ev)
+		}
+	}
+	return kept
+}
+
 // rtExtra is the provider-specific item metadata.
 type rtExtra struct {
 	Kind              string `json:"kind"`
@@ -135,6 +165,19 @@ func (s *Service) refreshRottenTomatoes(ctx context.Context, kind rottentomatoes
 	var events []rtEvent
 	_, _, _ = s.cache.Get(eventsKey, &events)
 
+	eventsDirty := false
+	if hit && !rtSnapshotConsistent(prev) {
+		// A snapshot written before the parser stopped reading
+		// recommendation cards can carry another title's score. Treat it as
+		// absent so the fix does not surface as a phantom "94% → 0%" change.
+		hit = false
+		prev = rtSnapshot{}
+	}
+	if kept := rtConsistentEvents(events); len(kept) != len(events) {
+		events = kept
+		eventsDirty = true
+	}
+
 	now := time.Now().UTC()
 	changed := !hit ||
 		prev.Tomatometer != card.Tomatometer ||
@@ -163,6 +206,8 @@ func (s *Service) refreshRottenTomatoes(ctx context.Context, kind rottentomatoes
 		if len(events) > rtMaxEvents {
 			events = events[:rtMaxEvents]
 		}
+	}
+	if changed || eventsDirty {
 		if err := s.cache.Set(eventsKey, events, rtEventTTL); err != nil {
 			return err
 		}
@@ -230,12 +275,23 @@ func rtFeed(kind rottentomatoes.Kind, slug string, snap rtSnapshot, events []rtE
 // rtEventText renders one event as a headline and a body line.
 func rtEventText(ev rtEvent) (string, string) {
 	if ev.Baseline {
-		title := fmt.Sprintf("Tomatometer %d%% · Popcornmeter %d%%", ev.Tomatometer, ev.Popcornmeter)
 		text := fmt.Sprintf("Baseline: %d critic reviews", ev.CriticReviews)
 		if ev.AudienceRatings != "" {
 			text += ", " + ev.AudienceRatings + " audience ratings"
 		}
-		return title, text
+		// Zero is the unrated sentinel: a side without a score is omitted
+		// rather than rendered as "0%".
+		parts := make([]string, 0, 2)
+		if ev.Tomatometer != 0 {
+			parts = append(parts, fmt.Sprintf("Tomatometer %d%%", ev.Tomatometer))
+		}
+		if ev.Popcornmeter != 0 {
+			parts = append(parts, fmt.Sprintf("Popcornmeter %d%%", ev.Popcornmeter))
+		}
+		if len(parts) == 0 {
+			return "Not yet rated", text
+		}
+		return strings.Join(parts, " · "), text
 	}
 	parts := make([]string, 0, 3)
 	if ev.Tomatometer != ev.PrevTomatometer {
@@ -264,9 +320,19 @@ func rtEventHTML(snap rtSnapshot, ev rtEvent, pageURL string) string {
 	} else {
 		b.WriteString("Score change: ")
 	}
-	b.WriteString(EscapeXML(fmt.Sprintf("Tomatometer %d%%", ev.Tomatometer)))
-	b.WriteString(" · ")
-	b.WriteString(EscapeXML(fmt.Sprintf("Popcornmeter %d%%", ev.Popcornmeter)))
+	if ev.Tomatometer == 0 && ev.Popcornmeter == 0 {
+		b.WriteString("not yet rated")
+	} else {
+		if ev.Tomatometer != 0 {
+			b.WriteString(EscapeXML(fmt.Sprintf("Tomatometer %d%%", ev.Tomatometer)))
+		}
+		if ev.Popcornmeter != 0 {
+			if ev.Tomatometer != 0 {
+				b.WriteString(" · ")
+			}
+			b.WriteString(EscapeXML(fmt.Sprintf("Popcornmeter %d%%", ev.Popcornmeter)))
+		}
+	}
 	if ev.CriticReviews > 0 {
 		b.WriteString(" · ")
 		b.WriteString(EscapeXML(strconv.Itoa(ev.CriticReviews) + " critic reviews"))
@@ -280,10 +346,16 @@ func rtEventHTML(snap rtSnapshot, ev rtEvent, pageURL string) string {
 
 // rtDescription summarises the latest known scorecard.
 func rtDescription(snap rtSnapshot) string {
-	if snap.Tomatometer == 0 && snap.Popcornmeter == 0 {
+	parts := make([]string, 0, 3)
+	if snap.Tomatometer != 0 {
+		parts = append(parts, fmt.Sprintf("Tomatometer %d%%", snap.Tomatometer))
+	}
+	if snap.Popcornmeter != 0 {
+		parts = append(parts, fmt.Sprintf("Popcornmeter %d%%", snap.Popcornmeter))
+	}
+	if len(parts) == 0 {
 		return "Rotten Tomatoes scorecard (not yet rated)"
 	}
-	parts := []string{fmt.Sprintf("Tomatometer %d%%", snap.Tomatometer), fmt.Sprintf("Popcornmeter %d%%", snap.Popcornmeter)}
 	if snap.CriticReviews > 0 {
 		parts = append(parts, fmt.Sprintf("%d critic reviews", snap.CriticReviews))
 	}

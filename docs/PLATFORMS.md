@@ -564,6 +564,7 @@ Official site <https://www.rottentomatoes.com> · Data source: public title page
 | Score changes | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` | 10 | 50 | 30 minutes |
 
 - The site serves title pages to plain HTTP clients; the Tomatometer, the Popcornmeter and the review counts are server-rendered.
+- Scores are read from the main scorecard only: the embedded `media-scorecard-json` block when present, otherwise the single `<media-scorecard>` element. Recommendation cards reuse the same `critics-score` / `audience-score` slots with smaller sizes, so scanning the whole page would report another title's score — a score with no reviews behind it is discarded, and an unrated title reports `Not yet rated` instead of `0%`.
 - The review API (`/napi/rtcf/v1/movies/{emsId}/reviews`) answers **401** to anonymous clients, so reviews are not available. This provider is a score-change log instead: the first read records a baseline, and each later read appends one event when the Tomatometer, the Popcornmeter, the critic count or the audience count moves.
 - The change log lives in the cache for seven days (at most 50 events); `refresh=1` forces a fresh check and may record a new event.
 - `extra.tomatometer`, `popcornmeter`, `critic_reviews`, `audience_ratings`, `prev_*` and `baseline`.

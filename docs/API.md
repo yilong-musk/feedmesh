@@ -372,7 +372,8 @@ curl -s 'http://127.0.0.1:3000/api/v1/rottentomatoes?type=movie&slug=elsinore'
 
 - `{type}` is `movie` or `tv`; `{slug}` is the page slug (`oppenheimer_2023`, `the_bear`).
 - Reviews are not available: the site's review API answers 401 to anonymous clients. The feed is a change log, kept in the cache for seven days (at most 50 events).
-- The first item is the baseline (`Tomatometer 93% · Popcornmeter 91%`); later items read like `Tomatometer 93% → 94% · Critic reviews 510 → 520`.
+- The first item is the baseline (`Tomatometer 93% · Popcornmeter 91%`); an unrated title reads `Not yet rated`. Later items read like `Tomatometer 93% → 94% · Critic reviews 510 → 520`.
+- Only the main scorecard is read (the embedded `media-scorecard-json`, falling back to the `<media-scorecard>` block). Recommendation cards reuse the same score slots; a percentage with no reviews behind it is ignored.
 - `refresh=1` forces a fresh check; otherwise the page is read at most once every 30 minutes.
 - `extra.tomatometer`, `popcornmeter`, `critic_reviews`, `audience_ratings`, `prev_tomatometer`, `prev_popcornmeter`, `prev_critic_reviews` and `baseline`.
 - The channel description is the latest scorecard; the item image is the page's poster.
