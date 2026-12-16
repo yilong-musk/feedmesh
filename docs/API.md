@@ -442,6 +442,29 @@ curl -s 'http://127.0.0.1:3000/api/v1/steam?feed=players&appid=730'
 - There is no review feed: Steam's `appreviews` endpoint answers 302 to the store front page.
 - A malformed appid returns `BAD_REQUEST` (400); an unknown appid returns `USER_NOT_FOUND` (404); an unknown category returns `BAD_REQUEST` (400).
 
+### `GET /rss/f1/news`, `/rss/f1/results`, `/rss/f1/standings`, `/rss/f1/calendar`
+
+Formula 1 feeds. News comes from Motorsport.com's official RSS; the calendar, the latest race classification and the championship standings come from Jolpica (`api.jolpi.ca/ergast/f1/…`), the Ergast successor. No account, API key, cookie or browser is involved. Jolpica's terms require a descriptive User-Agent (app name + version); the client sends `feedmesh/<version>` — browser-like agents are answered with a Cloudflare challenge from datacenter IPs.
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/f1/news?limit=10'
+curl -s 'http://127.0.0.1:3000/rss/f1/results'
+curl -s 'http://127.0.0.1:3000/rss/f1/standings'
+curl -s 'http://127.0.0.1:3000/rss/f1/standings?type=constructor'
+curl -s 'http://127.0.0.1:3000/rss/f1/calendar'
+curl -s 'http://127.0.0.1:3000/api/v1/f1?feed=results'
+```
+
+- `feed` is `news` (the default), `results`, `standings` or `calendar`. `standings` takes `type=driver` (default, alias `drivers`) or `type=constructor` (aliases `constructors`, `team`, `teams`); an unknown feed or type returns `BAD_REQUEST` (400).
+- News: the upstream page is a fixed 50 stories with no width parameter; `limit` (default 20, max 100) truncates locally after sorting by `pubDate` descending. `link`/`guid` is the article permalink with the `utm_*` tracking parameters stripped; the enclosure image goes to `images` and Media RSS; `extra.categories` carries the upstream categories.
+- Results: the latest race classification, one item per driver in finishing order. `title` is `P1. Max Verstappen (Red Bull)`; `extra.position`, `position_text`, `points`, `grid`, `laps`, `status`, `time`, `time_ms`, `driver_code`, `constructor`, `fastest_lap`, `fastest_lap_rank`. `pubDate` is the race start. The permalink is the race page with a `#<driverId>` fragment so every row's guid is unique and a new race notifies readers. `meta.season`, `meta.round`, `meta.race_name`.
+- Standings: one item per driver or constructor in championship order; `title` is `P1. Andrea Kimi Antonelli — 442 pts`; `extra.position`, `points`, `wins`, `driver_code`, `constructors` (a driver can list two teams after a transfer), `nationality`. A snapshot: `created_at` is the read time and points update in place — readers are not re-notified of changes. `meta.season`, `meta.round`, `meta.type`.
+- Calendar: the current season's schedule in round order (never re-sorted); `title` is `R23. Abu Dhabi Grand Prix`; `extra.round`, `season`, `circuit`, `locality`, `country`, `sessions` (RFC 3339 timestamps keyed `fp1`, `fp2`, `fp3`, `sprint_qualifying`, `sprint`, `qualifying`, `race`, present only when the weekend has that session). The default limit 30 covers a full season. `meta.season`.
+- `limit` reaches the upstream as Jolpica's `limit` parameter (max 100); a wider request widens the cached page.
+- Cache: 10 minutes for news, 30 minutes for results and standings, 60 minutes for the calendar (`Cache-Control: max-age=600/1800/3600`); each last good result is kept for six hours and served with `X-Feedmesh-Degraded: 1` when the upstream read fails.
+- Jolpica is volunteer-run with no uptime guarantee and rate limits (burst 4 requests/second, 500/hour sustained); a 429 carries `Retry-After` and maps to `RATE_LIMITED` (429). Its data is CC BY-NC-SA 4.0 (non-commercial): fine for a personal reader, not for resale. An empty upstream document (a season with no published calendar yet) is an error and is never cached.
+- A 403 maps to `UPSTREAM_BLOCKED` (502); a timeout to `TIMEOUT` (504); another transport failure or 5xx to `UPSTREAM_UNAVAILABLE` (504).
+
 ### `GET /rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}`
 
 Pinterest profile or board pins, read from Pinterest's public RSS feeds. No account, cookie, token or browser is involved: both the profile feed (`/<user>/feed.rss`) and a board feed (`/<user>/<board>.rss`) are served anonymously.

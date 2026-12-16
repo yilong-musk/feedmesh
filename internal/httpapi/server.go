@@ -134,6 +134,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/steam/new-releases", s.getOnly(s.handleSteamFeatured))
 	mux.HandleFunc("/rss/steam/top-sellers", s.getOnly(s.handleSteamFeatured))
 	mux.HandleFunc("/rss/steam/coming-soon", s.getOnly(s.handleSteamFeatured))
+	mux.HandleFunc("/rss/f1/news", s.getOnly(s.handleF1News))
+	mux.HandleFunc("/rss/f1/news.xml", s.getOnly(s.handleF1News))
+	mux.HandleFunc("/rss/f1/results", s.getOnly(s.handleF1Results))
+	mux.HandleFunc("/rss/f1/results.xml", s.getOnly(s.handleF1Results))
+	mux.HandleFunc("/rss/f1/standings", s.getOnly(s.handleF1Standings))
+	mux.HandleFunc("/rss/f1/standings.xml", s.getOnly(s.handleF1Standings))
+	mux.HandleFunc("/rss/f1/calendar", s.getOnly(s.handleF1Calendar))
+	mux.HandleFunc("/rss/f1/calendar.xml", s.getOnly(s.handleF1Calendar))
 	mux.HandleFunc("/rss/pinterest/{user}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/pinterest/{user}/{board}", s.getOnly(s.handlePinterest))
 	mux.HandleFunc("/rss/polymarket/new", s.getOnly(s.handlePolymarketNew))
@@ -178,6 +186,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/imdb", s.getOnly(s.handleAPIIMDb))
 	mux.HandleFunc("/api/v1/douban", s.getOnly(s.handleAPIDouban))
 	mux.HandleFunc("/api/v1/steam", s.getOnly(s.handleAPISteam))
+	mux.HandleFunc("/api/v1/f1", s.getOnly(s.handleAPIF1))
 	mux.HandleFunc("/api/v1/pinterest", s.getOnly(s.handleAPIPinterest))
 	mux.HandleFunc("/api/v1/polymarket", s.getOnly(s.handleAPIPolymarket))
 	mux.HandleFunc("/api/v1/linuxdo", s.getOnly(s.handleAPILinuxDo))
@@ -1348,6 +1357,81 @@ func (s *Server) handleAPISteam(w http.ResponseWriter, r *http.Request) {
 		meta = map[string]any{"feed": kind, "appid": appid}
 	}
 	s.serveJSON(w, "steam", f, err, meta)
+}
+
+// ------------------------------------------------------------------------ F1
+
+// handleF1News serves the Formula 1 news feed.
+func (s *Server) handleF1News(w http.ResponseWriter, r *http.Request) {
+	limit := limitParam(r, feed.DefaultF1Limit, feed.MaxF1Limit)
+	f, err := s.cfg.Service.GetF1News(r.Context(), limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.F1NewsTTL().Seconds()))
+}
+
+// handleF1Results serves the latest race classification.
+func (s *Server) handleF1Results(w http.ResponseWriter, r *http.Request) {
+	limit := limitParam(r, feed.DefaultF1Limit, feed.MaxF1Limit)
+	f, err := s.cfg.Service.GetF1Results(r.Context(), limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.F1ResultsTTL().Seconds()))
+}
+
+// handleF1Standings serves one championship table (?type=driver|constructor).
+func (s *Server) handleF1Standings(w http.ResponseWriter, r *http.Request) {
+	kind := r.URL.Query().Get("type")
+	limit := limitParam(r, feed.DefaultF1Limit, feed.MaxF1Limit)
+	f, err := s.cfg.Service.GetF1Standings(r.Context(), kind, limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.F1StandingsTTL().Seconds()))
+}
+
+// handleF1Calendar serves the current season's race schedule.
+func (s *Server) handleF1Calendar(w http.ResponseWriter, r *http.Request) {
+	limit := limitParam(r, feed.DefaultF1CalendarLimit, feed.MaxF1Limit)
+	f, err := s.cfg.Service.GetF1Calendar(r.Context(), limit, refreshParam(r))
+	s.serveFeed(w, r, f, err, int(feed.F1CalendarTTL().Seconds()))
+}
+
+// handleAPIF1 returns any F1 feed in the unified JSON envelope.
+func (s *Server) handleAPIF1(w http.ResponseWriter, r *http.Request) {
+	kind := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("feed")))
+	if kind == "" {
+		kind = "news"
+	}
+	typ := strings.TrimSpace(r.URL.Query().Get("type"))
+	refresh := refreshParam(r)
+
+	var f *feed.Feed
+	var err error
+	switch kind {
+	case "news":
+		f, err = s.cfg.Service.GetF1News(r.Context(), limitParam(r, feed.DefaultF1Limit, feed.MaxF1Limit), refresh)
+	case "results":
+		f, err = s.cfg.Service.GetF1Results(r.Context(), limitParam(r, feed.DefaultF1Limit, feed.MaxF1Limit), refresh)
+	case "standings":
+		f, err = s.cfg.Service.GetF1Standings(r.Context(), typ, limitParam(r, feed.DefaultF1Limit, feed.MaxF1Limit), refresh)
+	case "calendar":
+		f, err = s.cfg.Service.GetF1Calendar(r.Context(), limitParam(r, feed.DefaultF1CalendarLimit, feed.MaxF1Limit), refresh)
+	default:
+		err = &apperr.Error{Code: apperr.CodeBadRequest, Message: "invalid f1 feed " + kind}
+	}
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"feed": kind}
+		switch kind {
+		case "results", "standings":
+			if season, round, ok := strings.Cut(f.UID, "/"); ok {
+				meta["season"] = season
+				meta["round"] = round
+			}
+			if kind == "results" {
+				meta["race_name"] = f.ScreenName
+			} else if normalized, kerr := feed.NormalizeF1StandingsKind(typ); kerr == nil {
+				meta["type"] = normalized
+			}
+		case "calendar":
+			meta["season"] = f.UID
+		}
+	}
+	s.serveJSON(w, "f1", f, err, meta)
 }
 
 // ------------------------------------------------------------------ Polymarket

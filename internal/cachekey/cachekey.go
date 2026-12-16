@@ -53,6 +53,7 @@ var (
 	IMDb           = register("imdb")
 	Douban         = register("douban")
 	Steam          = register("steam")
+	F1             = register("f1")
 )
 
 // All returns every registered namespace.

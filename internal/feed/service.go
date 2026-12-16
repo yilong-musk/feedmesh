@@ -16,6 +16,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/cachekey"
 	"github.com/yilong-musk/feedmesh/internal/douban"
 	"github.com/yilong-musk/feedmesh/internal/douyin"
+	"github.com/yilong-musk/feedmesh/internal/f1"
 	"github.com/yilong-musk/feedmesh/internal/github"
 	"github.com/yilong-musk/feedmesh/internal/guard"
 	"github.com/yilong-musk/feedmesh/internal/imdb"
@@ -139,6 +140,7 @@ type Clients struct {
 	IMDb           *imdb.Client
 	Douban         *douban.Client
 	Steam          *steam.Client
+	F1             *f1.Client
 }
 
 type Service struct {

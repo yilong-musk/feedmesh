@@ -1,6 +1,6 @@
 # Supported platforms
 
-**16 platforms and 22 content types** are currently wired up. Each platform below lists the content it supports and the matching endpoints; adding a platform only takes one provider — see the end of this page.
+**27 platforms and 37 content types** are currently wired up. Each platform below lists the content it supports and the matching endpoints; adding a platform only takes one provider — see the end of this page.
 
 | Platform | Content | RSS | JSON |
 |---|---|---|---|
@@ -36,6 +36,11 @@
 | <img src="assets/imdb.png" width="20" height="20" align="absmiddle" alt="IMDb"> **IMDb** | Rating changes | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
 | <img src="assets/douban.png" width="20" height="20" align="absmiddle" alt="Douban"> **Douban** | Reviews / comments | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
 | <img src="assets/steam.png" width="20" height="20" align="absmiddle" alt="Steam"> **Steam** | News / deals / player counts | `/rss/steam/news/{appid}`, `/rss/steam/specials` | `/api/v1/steam?feed=&appid=` |
+| <img src="assets/pinterest.png" width="20" height="20" align="absmiddle" alt="Pinterest"> **Pinterest** | Profile / board pins | `/rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}` | `/api/v1/pinterest?user=&board=` |
+| <img src="assets/polymarket.png" width="20" height="20" align="absmiddle" alt="Polymarket"> **Polymarket** | New / trending events | `/rss/polymarket/new`, `/rss/polymarket/hot` | `/api/v1/polymarket?feed=new\|hot` |
+| <img src="assets/polymarket.png" width="20" height="20" align="absmiddle" alt="Polymarket"> **Polymarket** | Event odds | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
+| <img src="assets/polymarket.png" width="20" height="20" align="absmiddle" alt="Polymarket"> **Polymarket** | Wallet activity | `/rss/polymarket/user/{address}` | `/api/v1/polymarket?feed=user&address=` |
+| <img src="assets/f1.png" width="20" height="20" align="absmiddle" alt="F1"> **F1** | News / results / standings / calendar | `/rss/f1/news`, `/rss/f1/results`, `/rss/f1/standings`, `/rss/f1/calendar` | `/api/v1/f1?feed=` |
 
 Common parameters: `limit`, `refresh=1` (skip the stale cache and force an upstream fetch, keeping the cache width); the `.xml` suffix on an RSS path is equivalent to no suffix. Full contract: [API.md](API.md).
 
@@ -635,6 +640,31 @@ Official site <https://store.steampowered.com> · Data source: the public Web AP
 - **No user reviews**: `store.steampowered.com/appreviews/{appid}?json=1` answers 302 to the store front page, so there is no review feed and no review score — only `recommendations` (a total) in the app details.
 - `store.steampowered.com/robots.txt` only disallows share and news/externalpost paths.
 - A malformed appid returns `BAD_REQUEST`; an unknown appid returns `USER_NOT_FOUND`; an unknown category returns `BAD_REQUEST`.
+
+---
+
+## <img src="assets/f1.png" width="28" height="28" align="absmiddle" alt="F1"> F1
+
+Official site <https://www.formula1.com> · Data sources: Motorsport.com's official F1 RSS (news) and Jolpica (`api.jolpi.ca/ergast/f1/…`), the Ergast successor (calendar, results, standings). No key, cookie, token or browser is involved.
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| News | `/rss/f1/news` | `/api/v1/f1?feed=news` | 20 | 100 | 10 minutes |
+| Latest race results | `/rss/f1/results` | `…?feed=results` | 20 | 100 | 30 minutes |
+| Driver standings | `/rss/f1/standings` | `…?feed=standings&type=driver` | 20 | 100 | 30 minutes |
+| Constructor standings | `/rss/f1/standings?type=constructor` | `…?feed=standings&type=constructor` | 20 | 100 | 30 minutes |
+| Season calendar | `/rss/f1/calendar` | `…?feed=calendar` | 30 | 100 | 60 minutes |
+
+- News is the Motorsport.com F1 feed: a fixed 50-story page (the upstream takes no width parameter), sorted by `pubDate` descending, `utm_*` tracking parameters stripped from links, the enclosure image in `images` and Media RSS.
+- **Jolpica requires a descriptive custom User-Agent** (app name + version, per its terms). Browser-like agents are answered with a Cloudflare challenge from datacenter IPs; the client sends `feedmesh/<version>`, which both upstreams accept.
+- Results are the latest race classification in finishing order, one item per driver. The permalink is the race page plus a `#<driverId>` fragment, so every row has a unique guid and a new race notifies readers. `extra` carries position, points, grid, laps, status, time, driver code, constructor and fastest lap.
+- Standings are snapshots: `created_at` is the read time and points update in place — readers are not re-notified of changes. A driver can list two constructors after a mid-season transfer. The calendar keeps the upstream round order (a schedule, not a timeline); its default limit 30 covers a full season.
+- `limit` reaches Jolpica as its `limit` parameter (ceiling 100); a wider request widens the cached page.
+- Jolpica is volunteer-run with no uptime guarantee. Rate limits: 4 requests/second burst, 500/hour sustained; a 429 carries `Retry-After` and maps to `RATE_LIMITED` (never retried). The 10–60 minute caches keep usage far below the limits.
+- **Data license: CC BY-NC-SA 4.0 (non-commercial).** Fine for a personal reader bridge; reselling or paid wrapping of the data is prohibited by Jolpica's terms.
+- An empty upstream document (off-season, a calendar not yet published) is an error and is never cached; a failed read serves the last good list for six hours with `degraded`.
+- `motorsport.com/robots.txt` does not disallow `/rss/` for generic agents. The official `formula1.com/en/latest/all.xml` feed is reachable and robots-allowed, but carries only 10 items and no date fields at all, so it is not the news source.
+- An unknown feed or standings type returns `BAD_REQUEST`; a 403 returns `UPSTREAM_BLOCKED`; a timeout returns `TIMEOUT`; another transport failure or 5xx returns `UPSTREAM_UNAVAILABLE`.
 
 ---
 

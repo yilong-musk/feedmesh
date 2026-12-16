@@ -63,6 +63,7 @@ Each provider knows only its own upstream; `feed` knows nothing about URLs, requ
 | `imdb:snapshot:<tconst>`, `imdb:events:<tconst>` | 6 hours between checks; events kept for 7 days; dataset cached for 24 hours |
 | `douban:subject:<kind>:<id>`, `douban:comments:<kind>:<id>:<reviews>` | 10 minutes old counts as fresh; stored for 6 hours |
 | `steam:news:<appid>`, `steam:featured`, `steam:players:<appid>` | 10 minutes for news, 30 minutes for the store categories and the player count; player points are kept 7 days |
+| `f1:news`, `f1:results`, `f1:standings:<kind>`, `f1:calendar` | 10 minutes for news, 30 minutes for results and standings, 60 minutes for the calendar; stored for 6 hours |
 
 Every entry is stored for at least 6 hours; the column is the freshness window,
 not the on-disk lifetime, and a failed read serves the newest entry inside that
@@ -107,6 +108,15 @@ internal/apple/     Apple Podcasts: iTunes Lookup, publisher RSS, top-shows char
 internal/xiaoyuzhou/ Xiaoyuzhou show page: newest episodes from the public HTML document
 internal/trumpstruth/ Trump's Truth archive: public RSS of one Truth Social account
 internal/threads/   Threads profile page: posts embedded in the public HTML document
+internal/pornhub/   Pornhub model pages: public HTML video cards
+internal/github/    GitHub Atom feeds, trending HTML, Search API new/rising
+internal/letterboxd/ Letterboxd user RSS: reviews, watches and lists
+internal/metacritic/ Metacritic backend API: critic and user reviews
+internal/rottentomatoes/ Rotten Tomatoes score pages: baseline + change events
+internal/imdb/      IMDb ratings dataset + suggestion search: rating changes
+internal/douban/    Douban mobile rexxar API: subjects, comments, reviews
+internal/steam/     Steam Web/store APIs: news, categories, player counts
+internal/f1/        Formula 1: Jolpica (Ergast successor) JSON + Motorsport.com news RSS
 internal/feed/      unified model, RSS rendering, cache orchestration
 internal/cache/     key-per-file cache, TTL, atomic writes
 internal/httpapi/   HTTP routing and error envelope
