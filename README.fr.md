@@ -17,6 +17,7 @@ Rassemble le contenu de plusieurs plateformes en RSS : auto-hébergé, un seul b
 | <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Vidéos d'un créateur | `/rss/bilibili/{mid}` | `/api/v1/bilibili?user=` |
 | <img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban | Critiques / commentaires | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
 | <img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin | Vidéos d'un créateur | `/rss/douyin/{sec_uid}` | `/api/v1/douyin?user=` |
+| <img src="docs/assets/f1.png" width="18" height="18" align="absmiddle" alt="F1">&nbsp;F1 | Actualités / résultats / classements / calendrier | `/rss/f1/news`, `/rss/f1/results`, `/rss/f1/standings`, `/rss/f1/calendar` | `/api/v1/f1?feed=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Dépôts tendance | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Dépôts nouveaux / en progression | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Releases | `/rss/github/{owner}/{repo}/releases` | `/api/v1/github?feed=releases&owner=&repo=` |
@@ -116,6 +117,7 @@ curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
 ```
 
@@ -145,7 +147,7 @@ L'unité utilise l'expansion `%h` / `%C` de systemd pour les répertoires person
 | `cache purge --handle <handle>` | Supprime les entrées de fil d'un handle X |
 | `--dry-run` | Rapport seulement, ne supprime rien |
 
-Indicateurs globaux : `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` vaut par défaut 9 s pour Weibo, 15 s pour sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s pour X/YouTube, 30 s pour TikTok, 40 s pour Bilibili, 45 s pour Douyin (un navigateur à froid prend environ une demi-minute), 15 s pour Telegram, Xiaoyuzhou et Trump's Truth, 20 s pour Threads, 20 s pour Pornhub, 15 s pour GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam, 20 s pour LINUX DO et 20 s pour Apple Podcasts ; une valeur explicite remplace chaque provider, mais une tentative X ne dépasse jamais 25 s. stdout ne porte que les données ; stderr ne porte que des lignes de journal JSON.
+Indicateurs globaux : `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` vaut par défaut 9 s pour Weibo, 15 s pour sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s pour X/YouTube, 30 s pour TikTok, 40 s pour Bilibili, 45 s pour Douyin (un navigateur à froid prend environ une demi-minute), 15 s pour Telegram, Xiaoyuzhou et Trump's Truth, 20 s pour Threads, 20 s pour Pornhub, 15 s pour GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1, 20 s pour LINUX DO et 20 s pour Apple Podcasts ; une valeur explicite remplace chaque provider, mais une tentative X ne dépasse jamais 25 s. stdout ne porte que les données ; stderr ne porte que des lignes de journal JSON.
 
 ## Documentation
 

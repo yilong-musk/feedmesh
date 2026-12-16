@@ -20,6 +20,7 @@
     <tr><td><img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="嗶哩嗶哩">&nbsp;嗶哩嗶哩</td><td>UP 主影片</td><td><code>/rss/bilibili/{mid}</code></td><td><code>/api/v1/bilibili?user=</code></td></tr>
     <tr><td><img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban</td><td>長評 / 短評</td><td><code>/rss/douban/{movie|book|music}/{id}</code></td><td><code>/api/v1/douban?kind=&amp;id=&amp;type=</code></td></tr>
     <tr><td><img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="抖音">&nbsp;抖音</td><td>創作者影片</td><td><code>/rss/douyin/{sec_uid}</code></td><td><code>/api/v1/douyin?user=</code></td></tr>
+    <tr><td><img src="docs/assets/f1.png" width="18" height="18" align="absmiddle" alt="F1">&nbsp;F1</td><td>新聞 / 成績 / 積分榜 / 賽歷</td><td><code>/rss/f1/news</code>, <code>/rss/f1/results</code>, <code>/rss/f1/standings</code>, <code>/rss/f1/calendar</code></td><td><code>/api/v1/f1?feed=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>趨勢儲存庫</td><td><code>/rss/github/trending</code>, <code>/rss/github/trending/{period}</code></td><td><code>/api/v1/github?feed=trending&amp;period=&amp;language=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>新建 / 上升儲存庫</td><td><code>/rss/github/new</code>, <code>/rss/github/rising</code></td><td><code>/api/v1/github?feed=new|rising</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>版本發佈</td><td><code>/rss/github/{owner}/{repo}/releases</code></td><td><code>/api/v1/github?feed=releases&amp;owner=&amp;repo=</code></td></tr>
@@ -123,6 +124,7 @@ curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
 ```
 
@@ -152,7 +154,7 @@ loginctl enable-linger "$USER"     # 未登入也常駐
 | `cache purge --handle <handle>` | 清除某個 X handle 的時間線快取 |
 | `--dry-run` | 只報告，不刪除 |
 
-全域 flag：`--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` 預設微博 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket 15 秒、X/YouTube 20 秒、TikTok 30 秒、Bilibili 40 秒、抖音 45 秒（冷啟動瀏覽器約半分鐘）、Telegram 15 秒、小宇宙 15 秒、Trump's Truth 15 秒、Threads 20 秒、Pornhub 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam 15 秒、LINUX DO 20 秒、Apple Podcasts 20 秒；顯式指定後覆蓋所有 provider，但 X 單次嘗試不超過 25 秒。stdout 只放資料，stderr 只放 JSON 行日誌。
+全域 flag：`--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` 預設微博 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket 15 秒、X/YouTube 20 秒、TikTok 30 秒、Bilibili 40 秒、抖音 45 秒（冷啟動瀏覽器約半分鐘）、Telegram 15 秒、小宇宙 15 秒、Trump's Truth 15 秒、Threads 20 秒、Pornhub 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1 15 秒、LINUX DO 20 秒、Apple Podcasts 20 秒；顯式指定後覆蓋所有 provider，但 X 單次嘗試不超過 25 秒。stdout 只放資料，stderr 只放 JSON 行日誌。
 
 ## 文件
 

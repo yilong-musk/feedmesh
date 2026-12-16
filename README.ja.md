@@ -20,6 +20,7 @@
     <tr><td><img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili</td><td>投稿者の動画</td><td><code>/rss/bilibili/{mid}</code></td><td><code>/api/v1/bilibili?user=</code></td></tr>
     <tr><td><img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban</td><td>レビュー / コメント</td><td><code>/rss/douban/{movie|book|music}/{id}</code></td><td><code>/api/v1/douban?kind=&amp;id=&amp;type=</code></td></tr>
     <tr><td><img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin</td><td>クリエイターの動画</td><td><code>/rss/douyin/{sec_uid}</code></td><td><code>/api/v1/douyin?user=</code></td></tr>
+    <tr><td><img src="docs/assets/f1.png" width="18" height="18" align="absmiddle" alt="F1">&nbsp;F1</td><td>ニュース / 結果 / ランキング / カレンダー</td><td><code>/rss/f1/news</code>, <code>/rss/f1/results</code>, <code>/rss/f1/standings</code>, <code>/rss/f1/calendar</code></td><td><code>/api/v1/f1?feed=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>トレンドリポジトリ</td><td><code>/rss/github/trending</code>, <code>/rss/github/trending/{period}</code></td><td><code>/api/v1/github?feed=trending&amp;period=&amp;language=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>新着 / 急上昇リポジトリ</td><td><code>/rss/github/new</code>, <code>/rss/github/rising</code></td><td><code>/api/v1/github?feed=new|rising</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>リリース</td><td><code>/rss/github/{owner}/{repo}/releases</code></td><td><code>/api/v1/github?feed=releases&amp;owner=&amp;repo=</code></td></tr>
@@ -120,6 +121,7 @@ curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
 ```
 
@@ -149,7 +151,7 @@ loginctl enable-linger "$USER"     # ログインしていなくても動かし�
 | `cache purge --handle <handle>` | 1 つの X ハンドルのタイムライン項目を削除する |
 | `--dry-run` | 報告のみ。何も削除しない |
 
-グローバルフラグ: `--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` の既定は Weibo が 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket が 15 秒、X/YouTube が 20 秒、TikTok が 30 秒、Bilibili が 40 秒、Douyin が 45 秒（冷えたブラウザはおよそ 30 秒）、Telegram が 15 秒、Xiaoyuzhou が 15 秒、Trump's Truth が 15 秒、Threads が 20 秒、Pornhub が 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam が 15 秒、LINUX DO が 20 秒、Apple Podcasts が 20 秒です。明示した値はすべての provider を上書きしますが、X の 1 回の試行は 25 秒を超えません。stdout にはデータだけ、stderr には JSON のログ行だけが出ます。
+グローバルフラグ: `--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` の既定は Weibo が 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket が 15 秒、X/YouTube が 20 秒、TikTok が 30 秒、Bilibili が 40 秒、Douyin が 45 秒（冷えたブラウザはおよそ 30 秒）、Telegram が 15 秒、Xiaoyuzhou が 15 秒、Trump's Truth が 15 秒、Threads が 20 秒、Pornhub が 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1 が 15 秒、LINUX DO が 20 秒、Apple Podcasts が 20 秒です。明示した値はすべての provider を上書きしますが、X の 1 回の試行は 25 秒を超えません。stdout にはデータだけ、stderr には JSON のログ行だけが出ます。
 
 ## ドキュメント
 

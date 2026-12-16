@@ -17,6 +17,7 @@
 | <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Видео автора | `/rss/bilibili/{mid}` | `/api/v1/bilibili?user=` |
 | <img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban | Рецензии / комментарии | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
 | <img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin | Видео автора | `/rss/douyin/{sec_uid}` | `/api/v1/douyin?user=` |
+| <img src="docs/assets/f1.png" width="18" height="18" align="absmiddle" alt="F1">&nbsp;F1 | Новости / результаты / зачёты / календарь | `/rss/f1/news`, `/rss/f1/results`, `/rss/f1/standings`, `/rss/f1/calendar` | `/api/v1/f1?feed=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Тренды репозиториев | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Новые / растущие репозитории | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub | Релизы | `/rss/github/{owner}/{repo}/releases` | `/api/v1/github?feed=releases&owner=&repo=` |
@@ -115,6 +116,7 @@ curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
 ```
 
@@ -144,7 +146,7 @@ loginctl enable-linger "$USER"     # работает без активного 
 | `cache purge --handle <handle>` | Удаляет записи ленты одного handle X |
 | `--dry-run` | Только отчёт, ничего не удаляет |
 
-Глобальные флаги: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` по умолчанию 9 с для Weibo, 15 с для sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 с для X/YouTube, 30 с для TikTok, 40 с для Bilibili, 45 с для Douyin (холодный браузер занимает около полуминуты), 15 с для Telegram, Xiaoyuzhou и Trump's Truth, 20 с для Threads, 20 с для Pornhub, 15 с для GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam, 20 с для LINUX DO и 20 с для Apple Podcasts; явное значение перекрывает каждый provider, но одна попытка X не длится дольше 25 с. stdout несёт только данные, stderr — только строки JSON-журнала.
+Глобальные флаги: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` по умолчанию 9 с для Weibo, 15 с для sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 с для X/YouTube, 30 с для TikTok, 40 с для Bilibili, 45 с для Douyin (холодный браузер занимает около полуминуты), 15 с для Telegram, Xiaoyuzhou и Trump's Truth, 20 с для Threads, 20 с для Pornhub, 15 с для GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1, 20 с для LINUX DO и 20 с для Apple Podcasts; явное значение перекрывает каждый provider, но одна попытка X не длится дольше 25 с. stdout несёт только данные, stderr — только строки JSON-журнала.
 
 ## Документация
 

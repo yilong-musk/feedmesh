@@ -20,6 +20,7 @@
     <tr><td><img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili</td><td>업로더 동영상</td><td><code>/rss/bilibili/{mid}</code></td><td><code>/api/v1/bilibili?user=</code></td></tr>
     <tr><td><img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban</td><td>리뷰 / 코멘트</td><td><code>/rss/douban/{movie|book|music}/{id}</code></td><td><code>/api/v1/douban?kind=&amp;id=&amp;type=</code></td></tr>
     <tr><td><img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin</td><td>크리에이터 동영상</td><td><code>/rss/douyin/{sec_uid}</code></td><td><code>/api/v1/douyin?user=</code></td></tr>
+    <tr><td><img src="docs/assets/f1.png" width="18" height="18" align="absmiddle" alt="F1">&nbsp;F1</td><td>뉴스 / 결과 / 순위 / 캘린더</td><td><code>/rss/f1/news</code>, <code>/rss/f1/results</code>, <code>/rss/f1/standings</code>, <code>/rss/f1/calendar</code></td><td><code>/api/v1/f1?feed=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>트렌딩 저장소</td><td><code>/rss/github/trending</code>, <code>/rss/github/trending/{period}</code></td><td><code>/api/v1/github?feed=trending&amp;period=&amp;language=</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>신규 / 급상승 저장소</td><td><code>/rss/github/new</code>, <code>/rss/github/rising</code></td><td><code>/api/v1/github?feed=new|rising</code></td></tr>
     <tr><td><img src="docs/assets/github.png" width="18" height="18" align="absmiddle" alt="GitHub">&nbsp;GitHub</td><td>릴리스</td><td><code>/rss/github/{owner}/{repo}/releases</code></td><td><code>/api/v1/github?feed=releases&amp;owner=&amp;repo=</code></td></tr>
@@ -120,6 +121,7 @@ curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
 ```
 
@@ -149,7 +151,7 @@ loginctl enable-linger "$USER"     # 로그인 세션 없이도 유지
 | `cache purge --handle <handle>` | X 핸들 하나의 타임라인 항목을 지웁니다 |
 | `--dry-run` | 보고만 하고 지우지 않습니다 |
 
-전역 플래그: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` 기본값은 Weibo 9초, sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket 15초, X/YouTube 20초, TikTok 30초, Bilibili 40초, Douyin 45초(차가운 브라우저는 약 30초), Telegram 15초, Xiaoyuzhou 15초, Trump's Truth 15초, Threads 20초, Pornhub 20초, GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam 15초, LINUX DO 20초, Apple Podcasts 20초입니다. 값을 직접 주면 모든 provider를 덮어쓰지만, X의 한 시도는 25초를 넘지 않습니다. stdout에는 데이터만, stderr에는 JSON 로그 줄만 나갑니다.
+전역 플래그: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` 기본값은 Weibo 9초, sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket 15초, X/YouTube 20초, TikTok 30초, Bilibili 40초, Douyin 45초(차가운 브라우저는 약 30초), Telegram 15초, Xiaoyuzhou 15초, Trump's Truth 15초, Threads 20초, Pornhub 20초, GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1 15초, LINUX DO 20초, Apple Podcasts 20초입니다. 값을 직접 주면 모든 provider를 덮어쓰지만, X의 한 시도는 25초를 넘지 않습니다. stdout에는 데이터만, stderr에는 JSON 로그 줄만 나갑니다.
 
 ## 문서
 
