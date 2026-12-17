@@ -27,6 +27,7 @@ Führt Inhalte mehrerer Plattformen zu RSS zusammen — selbst gehostet, ein sta
 | <img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd | Rezensionen / Sichtungen / Listen | `/rss/letterboxd/{user}`, `?filter=review\|watch\|list` | `/api/v1/letterboxd?user=&filter=` |
 | <img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX&nbsp;DO | Forenthemen (neu / top / heiß / Kategorie / Tag) | `/rss/linuxdo`, `/rss/linuxdo/top`, `/rss/linuxdo/hot`, `/rss/linuxdo/c/{slug}/{id}`, `/rss/linuxdo/tag/{tag}` | `/api/v1/linuxdo?feed=` |
 | <img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic | Titel-Rezensionen | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
+| <img src="docs/assets/onlyfans.png" width="18" height="18" align="absmiddle" alt="OnlyFans">&nbsp;OnlyFans | Textbeiträge | `/rss/onlyfans/{user}` | `/api/v1/onlyfans?user=` |
 | <img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest | Pins eines Profils oder Boards | `/rss/pinterest/{user}`, `/rss/pinterest/{user}/{board}` | `/api/v1/pinterest?user=&board=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Neue oder trendende Ereignisse | `/rss/polymarket/new`, `/rss/polymarket/hot` | `/api/v1/polymarket?feed=new\|hot` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Quoten eines Ereignisses | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
@@ -115,6 +116,7 @@ curl -s 'http://127.0.0.1:3000/rss/apple/1200361736?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/onlyfans/sports?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
@@ -146,7 +148,7 @@ Die Unit nutzt systemds `%h`- / `%C`-Ersetzung für Home- und Cache-Verzeichnis,
 | `cache purge --handle <handle>` | Entfernt die Timeline-Einträge eines X-Handles |
 | `--dry-run` | Nur melden, nichts löschen |
 
-Globale Flags: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` ist standardmäßig 9 s für Weibo, 15 s für sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s für X/YouTube, 30 s für TikTok, 40 s für Bilibili, 45 s für Douyin (ein kalter Browser braucht etwa eine halbe Minute), 15 s für Telegram, Xiaoyuzhou und Trump's Truth, 20 s für Threads, 20 s für Pornhub, 15 s für GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1, 20 s für LINUX DO und 20 s für Apple Podcasts; ein gesetzter Wert überschreibt jeden Provider, ein einzelner X-Versuch dauert aber nie länger als 25 s. stdout trägt nur Daten, stderr nur JSON-Logzeilen.
+Globale Flags: `--json`, `--quiet`, `--timeout`, `--cache-dir`, `--refresh`. `--timeout` ist standardmäßig 9 s für Weibo, 15 s für sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket, 20 s für X/YouTube, 30 s für TikTok, 40 s für Bilibili, 45 s für Douyin (ein kalter Browser braucht etwa eine halbe Minute), 15 s für Telegram, Xiaoyuzhou und Trump's Truth, 20 s für Threads, 20 s für Pornhub, 15 s für GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1/OnlyFans, 20 s für LINUX DO und 20 s für Apple Podcasts; ein gesetzter Wert überschreibt jeden Provider, ein einzelner X-Versuch dauert aber nie länger als 25 s. stdout trägt nur Daten, stderr nur JSON-Logzeilen.
 
 ## Dokumentation
 

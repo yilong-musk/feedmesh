@@ -288,6 +288,18 @@ curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=10'
 - `link`/`guid` is `https://www.threads.com/@<user>/post/<code>`. Photos are in `images`. A direct video URL is an `enclosure`. `extra.likes` is the count embedded in the page.
 - A login redirect returns `USER_NOT_FOUND` (404). A malformed handle returns `BAD_REQUEST` (400). A page with no embedded posts returns `UPSTREAM_UNAVAILABLE` (504). `429` returns `RATE_LIMITED`.
 
+### `GET /rss/onlyfans/{user}`
+
+```bash
+curl -s 'http://127.0.0.1:3000/rss/onlyfans/sports?limit=5'
+curl -s 'http://127.0.0.1:3000/api/v1/onlyfans?user=sports&limit=5'
+```
+
+- `user` is a case-insensitive handle, optionally prefixed by `@`. The RSS route also accepts a `.xml` suffix. Both views support `limit` (default 20, max 50) and `refresh=1`.
+- The post ID is a string, the permalink is `https://onlyfans.com/<id>/<user>`, and `created_at` is the publication time in UTC. Only anonymous preview text is included. `images` is empty and there is no video or enclosure.
+- `extra` contains `favorites_count`, per-type `reactions` when available, `media_count` (zero if not reported), and `media_locked` (true when a restriction is reported). A missing preview gets a descriptive title, not invented post text.
+- A bad handle returns `BAD_REQUEST`, a missing profile `USER_NOT_FOUND`, a refusal `UPSTREAM_BLOCKED`, and a rate limit `RATE_LIMITED`. An empty or malformed page returns `UPSTREAM_UNAVAILABLE` without a last good copy. On upstream failure a cached copy up to six hours old is marked degraded.
+
 ### `GET /rss/pornhub/{model}`
 
 One public Pornhub model listing. No account or API key.
@@ -624,6 +636,7 @@ Every `/api/v1/*` feed endpoint (except the two downloader-specific `/timeline` 
 | `GET /api/v1/xiaoyuzhou?id=<id>&limit=N` | `xiaoyuzhou` | `{"id"}` | `video: {"url","mime","duration_ms"}`; `extra: {"duration","views"}` |
 | `GET /api/v1/trumpstruth?limit=N` | `trumpstruth` | — | `extra: {"post_type","removed","original_url"}` |
 | `GET /api/v1/threads?user=<user>&limit=N` | `threads` | `{"user"}` | `extra: {"likes"}` |
+| `GET /api/v1/onlyfans?user=<user>&limit=N` | `onlyfans` | `{"user"}` | `extra: {"favorites_count","reactions"?,"media_count","media_locked"}` |
 | `GET /api/v1/pornhub?model=<slug>&limit=N` | `pornhub` | `{"model"}` | `video: {"thumbnail","duration_ms","views"}` |
 | `GET /api/v1/pinterest?user=<user>&board=<board>&limit=N` | `pinterest` | `{"user","board"?}` | — |
 | `GET /api/v1/polymarket?feed=new\|hot\|event\|user` | `polymarket` | `{"feed","tag"?,"slug"?,"address"?}` | `extra: {"volume_24h","liquidity","ends_at"}` (omitted on wallet `user` activity) |
@@ -734,6 +747,7 @@ A single envelope, the matching HTTP status code, and the `X-Feedmesh-Code` head
 | Apple Podcasts chart | `apple:chart:<country>` | 30 minutes (last good kept for 6 hours) |
 | Xiaoyuzhou show | `xiaoyuzhou:show:<id>` | 30 minutes (last good kept for 6 hours) |
 | Trump's Truth | `trumpstruth:latest` | 10 minutes (last good kept for 6 hours) |
+| OnlyFans text posts | `onlyfans:user:<user>` | 15 minutes (last good kept for 6 hours) |
 | Threads profile | `threads:user:<user>` | 10 minutes (last good kept for 6 hours) |
 | LINUX DO feed | `linuxdo:feed:<kind>:<params>` | 15 minutes (last good kept for 24 hours) |
 | Pinterest profile / board | `pinterest:user:<user>` / `pinterest:board:<user>/<board>` | 10 minutes (last good kept for 6 hours) |

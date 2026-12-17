@@ -106,6 +106,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/trumpstruth", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/trumpstruth.xml", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/threads/{user}", s.getOnly(s.handleThreads))
+	mux.HandleFunc("/rss/onlyfans/{user}", s.getOnly(s.handleOnlyFans))
 	mux.HandleFunc("/rss/pornhub/{model}", s.getOnly(s.handlePornhub))
 	mux.HandleFunc("/rss/github/{owner}/{repo}/releases", s.getOnly(s.handleGitHubReleases))
 	mux.HandleFunc("/rss/github/{owner}/{repo}/releases.xml", s.getOnly(s.handleGitHubReleases))
@@ -178,6 +179,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/v1/xiaoyuzhou", s.getOnly(s.handleAPIXiaoyuzhou))
 	mux.HandleFunc("/api/v1/trumpstruth", s.getOnly(s.handleAPITrumpTruth))
 	mux.HandleFunc("/api/v1/threads", s.getOnly(s.handleAPIThreads))
+	mux.HandleFunc("/api/v1/onlyfans", s.getOnly(s.handleAPIOnlyFans))
 	mux.HandleFunc("/api/v1/pornhub", s.getOnly(s.handleAPIPornhub))
 	mux.HandleFunc("/api/v1/github", s.getOnly(s.handleAPIGitHub))
 	mux.HandleFunc("/api/v1/letterboxd", s.getOnly(s.handleAPILetterboxd))
@@ -934,6 +936,28 @@ func (s *Server) handleAPIThreads(w http.ResponseWriter, r *http.Request) {
 		meta = map[string]any{"user": f.UID}
 	}
 	s.serveJSON(w, "threads", f, err, meta)
+}
+
+// handleOnlyFans renders one anonymous OnlyFans timeline as RSS.
+func (s *Server) handleOnlyFans(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSuffix(r.PathValue("user"), ".xml")
+	limit := limitParam(r, feed.DefaultOnlyFansLimit, feed.MaxOnlyFansLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetOnlyFans(r.Context(), user, limit, refresh)
+	s.serveFeed(w, r, f, err, int(feed.OnlyFansTTL().Seconds()))
+}
+
+// handleAPIOnlyFans returns the same profile in the unified JSON envelope.
+func (s *Server) handleAPIOnlyFans(w http.ResponseWriter, r *http.Request) {
+	user := strings.TrimSpace(r.URL.Query().Get("user"))
+	limit := limitParam(r, feed.DefaultOnlyFansLimit, feed.MaxOnlyFansLimit)
+	refresh := refreshParam(r)
+	f, err := s.cfg.Service.GetOnlyFans(r.Context(), user, limit, refresh)
+	var meta map[string]any
+	if f != nil {
+		meta = map[string]any{"user": f.UID}
+	}
+	s.serveJSON(w, "onlyfans", f, err, meta)
 }
 
 // -------------------------------------------------------------------- Pornhub
