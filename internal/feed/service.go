@@ -27,6 +27,7 @@ import (
 	"github.com/yilong-musk/feedmesh/internal/onlyfans"
 	"github.com/yilong-musk/feedmesh/internal/pinterest"
 	"github.com/yilong-musk/feedmesh/internal/polymarket"
+	"github.com/yilong-musk/feedmesh/internal/producthunt"
 	"github.com/yilong-musk/feedmesh/internal/reddit"
 	"github.com/yilong-musk/feedmesh/internal/rottentomatoes"
 	"github.com/yilong-musk/feedmesh/internal/smzdm"
@@ -143,6 +144,7 @@ type Clients struct {
 	Steam          *steam.Client
 	F1             *f1.Client
 	OnlyFans       *onlyfans.Client
+	ProductHunt    *producthunt.Client
 }
 
 type Service struct {

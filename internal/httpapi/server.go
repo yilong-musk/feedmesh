@@ -107,6 +107,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/trumpstruth.xml", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/threads/{user}", s.getOnly(s.handleThreads))
 	mux.HandleFunc("/rss/onlyfans/{user}", s.getOnly(s.handleOnlyFans))
+	mux.HandleFunc("/rss/producthunt", s.getOnly(s.handleProductHunt))
+	mux.HandleFunc("/rss/producthunt.xml", s.getOnly(s.handleProductHunt))
+	mux.HandleFunc("/rss/producthunt/{section}", s.getOnly(s.handleProductHunt))
+	mux.HandleFunc("/api/v1/producthunt", s.getOnly(s.handleProductHunt))
+
 	mux.HandleFunc("/rss/pornhub/{model}", s.getOnly(s.handlePornhub))
 	mux.HandleFunc("/rss/github/{owner}/{repo}/releases", s.getOnly(s.handleGitHubReleases))
 	mux.HandleFunc("/rss/github/{owner}/{repo}/releases.xml", s.getOnly(s.handleGitHubReleases))

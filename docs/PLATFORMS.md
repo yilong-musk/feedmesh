@@ -27,6 +27,7 @@
 | <img src="assets/trumpstruth.png" width="20" height="20" align="absmiddle" alt="Trump's Truth"> **Trump's Truth** | Latest posts | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="assets/threads.png" width="20" height="20" align="absmiddle" alt="Threads"> **Threads** | User posts | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 | <img src="assets/onlyfans.png" width="20" height="20" align="absmiddle" alt="OnlyFans"> **OnlyFans** | Text posts | `/rss/onlyfans/{user}` | `/api/v1/onlyfans?user=` |
+| <img src="assets/producthunt.png" width="20" height="20" align="absmiddle" alt="Product Hunt"> **Product Hunt** | Launches and completed leaderboards | `/rss/producthunt[/{section}]` | `/api/v1/producthunt` |
 | <img src="assets/pornhub.png" width="20" height="20" align="absmiddle" alt="Pornhub"> **Pornhub** | Model videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Releases / commits / activity | `/rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}` | `/api/v1/github?feed=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Trending repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
@@ -489,6 +490,22 @@ Official site <https://www.threads.com> · Data source: the public profile page.
 - One recent page in publication order, not a full history. Some posts have no preview text. Media is represented by a count when available; a lock notice indicates restricted media, not a downloadable file.
 - This unofficial interface and its [public request rules](https://github.com/rafa-9/dynamic-rules) can change without notice. Empty or invalid pages cannot replace a good feed. See [API](API.md) for error and cache behavior.
 - Content may be adult-oriented. The site's [terms](https://onlyfans.com/terms) restrict automated collection. Use only where authorized.
+
+---
+
+## <img src="assets/producthunt.png" width="28" height="28" align="absmiddle" alt="Product Hunt"> Product Hunt
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| New launches | `/rss/producthunt` | `/api/v1/producthunt` | 20 | 50 | 15 minutes |
+| Category launches | `/rss/producthunt/{category}` | `/api/v1/producthunt?category=` | 20 | 50 | 15 minutes |
+| Yesterday via Hunted.Space | `/rss/producthunt/yesterday` | `/api/v1/producthunt?feed=yesterday` | 10 | 10 | 15 minutes |
+| Last completed week, month or year | `/rss/producthunt/{weekly\|monthly\|yearly}` | `/api/v1/producthunt?feed=weekly` etc. | 10 | 10 | 15 minutes |
+
+- [Official Atom](https://www.producthunt.com/feed) supplies launches, not rankings. Supported categories: `artificial-intelligence`, `developer-tools`, `productivity`, `open-source`, `design-tools`, `marketing`, `saas`, `analytics`, `writing`, `video`, `mac`, `ios`, `android`, `chrome-extensions`, `privacy`, `education`, `games`, `health-fitness`, `fintech`. Other slugs return `BAD_REQUEST` rather than silently subscribing to all launches.
+- Yesterday uses [Hunted.Space history](https://hunted.space/history), a third-party snapshot. Votes are not Product Hunt scores. The publisher's order is preserved, not recalculated from counts.
+- Weekly, monthly and yearly rankings require the [official leaderboard](https://www.producthunt.com/leaderboard) Markdown for that exact period. A blocked or missing document is an error without a same-period cached copy. There is no mirror fallback. Check availability from your server before subscribing.
+- Periods follow Pacific time, including daylight saving; weeks start on Monday. No credentials or browser required.
 
 ---
 
