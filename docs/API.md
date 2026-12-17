@@ -300,6 +300,19 @@ curl -s 'http://127.0.0.1:3000/api/v1/onlyfans?user=sports&limit=5'
 - `extra` contains `favorites_count`, per-type `reactions` when available, `media_count` (zero if not reported), and `media_locked` (true when a restriction is reported). A missing preview gets a descriptive title, not invented post text.
 - A bad handle returns `BAD_REQUEST`, a missing profile `USER_NOT_FOUND`, a refusal `UPSTREAM_BLOCKED`, and a rate limit `RATE_LIMITED`. An empty or malformed page returns `UPSTREAM_UNAVAILABLE` without a last good copy. On upstream failure a cached copy up to six hours old is marked degraded.
 
+### `GET /rss/producthunt`, `/rss/producthunt/{category}`, `/rss/producthunt/{yesterday|weekly|monthly|yearly}`
+
+```sh
+curl -s 'http://127.0.0.1:3000/rss/producthunt/yesterday?limit=5'
+curl -s 'http://127.0.0.1:3000/api/v1/producthunt?feed=yesterday'
+curl -s 'http://127.0.0.1:3000/api/v1/producthunt?category=developer-tools&limit=20'
+```
+
+- `feed` defaults to `new` (20 launches, max 50). Only `new` accepts a [category](PLATFORMS.md). Unknown values and category/board combinations return 400.
+- Rankings return up to 10 entries for the previous completed Pacific period. `meta.period` is `YYYY-MM-DD`, ISO week year/week, year/month or year. `created_at` is the period start in UTC, not the individual launch date. The item ID and RSS GUID identify a product within a period, independently of rank.
+- `source` and `X-Feedmesh-Source` identify `hunted.space` for yesterday (votes, comments, thumbnail when present) and `producthunt` otherwise. Week/month/year use only official Markdown (score, comments); scores can change after close. No live or vote-sorted proxy for a missing board.
+- A 403 triggers a 10-minute cooldown for that board type. Without a same-period cached copy, blocked requests return `UPSTREAM_BLOCKED`, and empty or invalid data returns `UPSTREAM_UNAVAILABLE`.
+
 ### `GET /rss/pornhub/{model}`
 
 One public Pornhub model listing. No account or API key.
@@ -636,6 +649,7 @@ Every `/api/v1/*` feed endpoint (except the two downloader-specific `/timeline` 
 | `GET /api/v1/xiaoyuzhou?id=<id>&limit=N` | `xiaoyuzhou` | `{"id"}` | `video: {"url","mime","duration_ms"}`; `extra: {"duration","views"}` |
 | `GET /api/v1/trumpstruth?limit=N` | `trumpstruth` | — | `extra: {"post_type","removed","original_url"}` |
 | `GET /api/v1/threads?user=<user>&limit=N` | `threads` | `{"user"}` | `extra: {"likes"}` |
+| `GET /api/v1/producthunt?feed=&category=&limit=N` | `producthunt` | `{"feed","category"?,"period"?}` | `extra`: optional `website` for launches; `rank`, `comments` and either `votes` or `score` for boards |
 | `GET /api/v1/onlyfans?user=<user>&limit=N` | `onlyfans` | `{"user"}` | `extra: {"favorites_count","reactions"?,"media_count","media_locked"}` |
 | `GET /api/v1/pornhub?model=<slug>&limit=N` | `pornhub` | `{"model"}` | `video: {"thumbnail","duration_ms","views"}` |
 | `GET /api/v1/pinterest?user=<user>&board=<board>&limit=N` | `pinterest` | `{"user","board"?}` | — |
@@ -747,6 +761,7 @@ A single envelope, the matching HTTP status code, and the `X-Feedmesh-Code` head
 | Apple Podcasts chart | `apple:chart:<country>` | 30 minutes (last good kept for 6 hours) |
 | Xiaoyuzhou show | `xiaoyuzhou:show:<id>` | 30 minutes (last good kept for 6 hours) |
 | Trump's Truth | `trumpstruth:latest` | 10 minutes (last good kept for 6 hours) |
+| Product Hunt | `producthunt:<feed>:<category>:<period>` | 15 minutes (same key only, last good kept for 6 hours) |
 | OnlyFans text posts | `onlyfans:user:<user>` | 15 minutes (last good kept for 6 hours) |
 | Threads profile | `threads:user:<user>` | 10 minutes (last good kept for 6 hours) |
 | LINUX DO feed | `linuxdo:feed:<kind>:<params>` | 15 minutes (last good kept for 24 hours) |

@@ -55,6 +55,7 @@ var (
 	Steam          = register("steam")
 	F1             = register("f1")
 	OnlyFans       = register("onlyfans")
+	ProductHunt    = register("producthunt")
 )
 
 // All returns every registered namespace.
