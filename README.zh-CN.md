@@ -30,6 +30,7 @@
     <tr><td><img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd</td><td>影评 / 观看 / 片单</td><td><code>/rss/letterboxd/{user}</code>, <code>?filter=review|watch|list</code></td><td><code>/api/v1/letterboxd?user=&amp;filter=</code></td></tr>
     <tr><td><img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX&nbsp;DO</td><td>论坛话题（最新 / 热门 / 分类 / 标签）</td><td><code>/rss/linuxdo</code>, <code>/rss/linuxdo/top</code>, <code>/rss/linuxdo/hot</code>, <code>/rss/linuxdo/c/{slug}/{id}</code>, <code>/rss/linuxdo/tag/{tag}</code></td><td><code>/api/v1/linuxdo?feed=</code></td></tr>
     <tr><td><img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic</td><td>作品评论</td><td><code>/rss/metacritic/{movie|game|show}/{slug}</code></td><td><code>/api/v1/metacritic?type=&amp;slug=&amp;reviews=</code></td></tr>
+    <tr><td><img src="docs/assets/onlyfans.png" width="18" height="18" align="absmiddle" alt="OnlyFans">&nbsp;OnlyFans</td><td>文字动态</td><td><code>/rss/onlyfans/{user}</code></td><td><code>/api/v1/onlyfans?user=</code></td></tr>
     <tr><td><img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest</td><td>个人主页 / 板子 pin</td><td><code>/rss/pinterest/{user}</code>, <code>/rss/pinterest/{user}/{board}</code></td><td><code>/api/v1/pinterest?user=&amp;board=</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>新市场 / 热门事件</td><td><code>/rss/polymarket/new</code>, <code>/rss/polymarket/hot</code></td><td><code>/api/v1/polymarket?feed=new|hot</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>单事件赔率</td><td><code>/rss/polymarket/event/{slug}</code></td><td><code>/api/v1/polymarket?feed=event&amp;slug=</code></td></tr>
@@ -123,6 +124,7 @@ curl -s 'http://127.0.0.1:3000/rss/apple/1200361736?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/onlyfans/sports?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
@@ -154,7 +156,7 @@ loginctl enable-linger "$USER"     # 未登录也常驻
 | `cache purge --handle <handle>` | 清除某个 X handle 的时间线缓存 |
 | `--dry-run` | 只报告，不删除 |
 
-全局 flag：`--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` 默认微博 9 秒、少数派/V2EX/什么值得买/Reddit/Pinterest/Polymarket 15 秒、X/YouTube 20 秒、TikTok 30 秒、哔哩哔哩 40 秒、抖音 45 秒（冷启动浏览器约半分钟）、Telegram 15 秒、小宇宙 15 秒、Trump's Truth 15 秒、Threads 20 秒、Pornhub 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1 15 秒、LINUX DO 20 秒、Apple Podcasts 20 秒；显式设置后覆盖所有 provider，但 X 单次尝试最多 25 秒。stdout 只放数据，stderr 只放 JSON 行日志。
+全局 flag：`--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` 默认微博 9 秒、少数派/V2EX/什么值得买/Reddit/Pinterest/Polymarket 15 秒、X/YouTube 20 秒、TikTok 30 秒、哔哩哔哩 40 秒、抖音 45 秒（冷启动浏览器约半分钟）、Telegram 15 秒、小宇宙 15 秒、Trump's Truth 15 秒、Threads 20 秒、Pornhub 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1/OnlyFans 15 秒、LINUX DO 20 秒、Apple Podcasts 20 秒；显式设置后覆盖所有 provider，但 X 单次尝试最多 25 秒。stdout 只放数据，stderr 只放 JSON 行日志。
 
 ## 文档
 

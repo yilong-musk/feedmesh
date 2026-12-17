@@ -30,6 +30,7 @@
     <tr><td><img src="docs/assets/letterboxd.png" width="18" height="18" align="absmiddle" alt="Letterboxd">&nbsp;Letterboxd</td><td>レビュー / 視聴記録 / リスト</td><td><code>/rss/letterboxd/{user}</code>, <code>?filter=review|watch|list</code></td><td><code>/api/v1/letterboxd?user=&amp;filter=</code></td></tr>
     <tr><td><img src="docs/assets/linuxdo.png" width="18" height="18" align="absmiddle" alt="LINUX DO">&nbsp;LINUX&nbsp;DO</td><td>フォーラムのトピック（最新 / トップ / 人気 / カテゴリ / タグ）</td><td><code>/rss/linuxdo</code>, <code>/rss/linuxdo/top</code>, <code>/rss/linuxdo/hot</code>, <code>/rss/linuxdo/c/{slug}/{id}</code>, <code>/rss/linuxdo/tag/{tag}</code></td><td><code>/api/v1/linuxdo?feed=</code></td></tr>
     <tr><td><img src="docs/assets/metacritic.png" width="18" height="18" align="absmiddle" alt="Metacritic">&nbsp;Metacritic</td><td>作品レビュー</td><td><code>/rss/metacritic/{movie|game|show}/{slug}</code></td><td><code>/api/v1/metacritic?type=&amp;slug=&amp;reviews=</code></td></tr>
+    <tr><td><img src="docs/assets/onlyfans.png" width="18" height="18" align="absmiddle" alt="OnlyFans">&nbsp;OnlyFans</td><td>テキスト投稿</td><td><code>/rss/onlyfans/{user}</code></td><td><code>/api/v1/onlyfans?user=</code></td></tr>
     <tr><td><img src="docs/assets/pinterest.png" width="18" height="18" align="absmiddle" alt="Pinterest">&nbsp;Pinterest</td><td>プロフィール / ボードの pin</td><td><code>/rss/pinterest/{user}</code>, <code>/rss/pinterest/{user}/{board}</code></td><td><code>/api/v1/pinterest?user=&amp;board=</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>新着 / トレンドのイベント</td><td><code>/rss/polymarket/new</code>, <code>/rss/polymarket/hot</code></td><td><code>/api/v1/polymarket?feed=new|hot</code></td></tr>
     <tr><td><img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket</td><td>イベントのオッズ</td><td><code>/rss/polymarket/event/{slug}</code></td><td><code>/api/v1/polymarket?feed=event&amp;slug=</code></td></tr>
@@ -120,6 +121,7 @@ curl -s 'http://127.0.0.1:3000/rss/apple/1200361736?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/xiaoyuzhou/6021f949a789fca4eff4492c?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/trumpstruth?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/threads/zuck?limit=5'
+curl -s 'http://127.0.0.1:3000/rss/onlyfans/sports?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/linuxdo?limit=5'
 curl -s 'http://127.0.0.1:3000/rss/f1/results?limit=5'
 curl -s 'http://127.0.0.1:3000/healthz' | jq
@@ -151,7 +153,7 @@ loginctl enable-linger "$USER"     # ログインしていなくても動かし�
 | `cache purge --handle <handle>` | 1 つの X ハンドルのタイムライン項目を削除する |
 | `--dry-run` | 報告のみ。何も削除しない |
 
-グローバルフラグ: `--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` の既定は Weibo が 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket が 15 秒、X/YouTube が 20 秒、TikTok が 30 秒、Bilibili が 40 秒、Douyin が 45 秒（冷えたブラウザはおよそ 30 秒）、Telegram が 15 秒、Xiaoyuzhou が 15 秒、Trump's Truth が 15 秒、Threads が 20 秒、Pornhub が 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1 が 15 秒、LINUX DO が 20 秒、Apple Podcasts が 20 秒です。明示した値はすべての provider を上書きしますが、X の 1 回の試行は 25 秒を超えません。stdout にはデータだけ、stderr には JSON のログ行だけが出ます。
+グローバルフラグ: `--json`、`--quiet`、`--timeout`、`--cache-dir`、`--refresh`。`--timeout` の既定は Weibo が 9 秒、sspai/V2EX/SMZDM/Reddit/Pinterest/Polymarket が 15 秒、X/YouTube が 20 秒、TikTok が 30 秒、Bilibili が 40 秒、Douyin が 45 秒（冷えたブラウザはおよそ 30 秒）、Telegram が 15 秒、Xiaoyuzhou が 15 秒、Trump's Truth が 15 秒、Threads が 20 秒、Pornhub が 20 秒、GitHub/Letterboxd/Metacritic/Rotten Tomatoes/IMDb/Douban/Steam/F1/OnlyFans が 15 秒、LINUX DO が 20 秒、Apple Podcasts が 20 秒です。明示した値はすべての provider を上書きしますが、X の 1 回の試行は 25 秒を超えません。stdout にはデータだけ、stderr には JSON のログ行だけが出ます。
 
 ## ドキュメント
 

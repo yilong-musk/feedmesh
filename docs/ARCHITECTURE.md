@@ -50,6 +50,7 @@ Each provider knows only its own upstream; `feed` knows nothing about URLs, requ
 | `douyin:user:<sec_uid>` | 10 minutes old counts as fresh; stored for 6 hours so the last good list survives a browser failure |
 | `tiktok:user:<handle>` | 10 minutes old counts as fresh; stored for 6 hours so the last good list survives a WAF or upstream failure |
 | `bilibili:user:<mid>` | 10 minutes old counts as fresh; stored for 6 hours so the last good list survives a rate-limit window |
+| `onlyfans:user:<user>` | 15 minutes fresh; 6 hours for last good; widened on demand up to 50 posts |
 | `pinterest:user:<user>` / `pinterest:board:<user>/<board>` | 10 minutes old counts as fresh; stored for 6 hours so the last good feed survives an upstream failure |
 | `polymarket:events:<order>:<tag>` | 10 minutes old counts as fresh; stored for 6 hours |
 | `polymarket:event:<slug>` | 5 minutes old counts as fresh; stored for 6 hours |
@@ -80,6 +81,7 @@ attempt, so a polling reader cannot drive one retry chain per poll.
 - **Retries**: network errors / 5xx are retried 3 times with exponential backoff of 300ms → 600ms → 1200ms.
 - **Last good value**: a read that still fails (after retries, or because the breaker is open) does not fail the request when a cached value exists. The service serves the newest entry inside the 6-hour stale window (one hour for hot search), flags it `Degraded` (RSS: `X-Feedmesh-Degraded: 1` with `max-age=60`; JSON: `"degraded": true`) and keeps the entry so later readers are answered the same way until an upstream read succeeds. A key that just failed is not retried for 60 seconds: during that cool-off the last good entry is served straight away, so a reader polling a degraded document cannot drive one full retry chain per poll. Nothing cached still yields `UPSTREAM_UNAVAILABLE`.
 - **Breaker**: on 418/403, refresh the visitor cookie and retry first; if still blocked, open the breaker for 10 minutes, during which upstream calls immediately return `BREAKER_OPEN`; once the cool-off ends only one probe request is let through — success restores service, and another block opens the breaker again.
+- OnlyFans uses a single 15-second budget by default for rules, profile and posts. The client validates [public signing parameters](https://github.com/rafa-9/dynamic-rules/blob/main/rules.json) from a fixed URL (3-second sub-budget), caches them in memory for an hour and uses the previous or bundled values for 5 minutes on a rules fetch failure. It sends no login cookies, follows no redirects and never requests media.
 - The sspai client has a global 3-concurrency semaphore (effective across requests); V2EX completes in a single request. An explicit `--timeout` overrides all providers; the defaults are 9 seconds for Weibo, 15 seconds for sspai/V2EX/SMZDM/Reddit and 20 seconds for X (a single X attempt is capped at 25 seconds).
 - **Reddit pacing**: one global read slot shared by every subreddit and sort — at most one request in flight, at least 8 seconds between two reads, and no read while a reset window reported by the site (`x-ratelimit-reset`) is open. A caller that cannot read now is refused instead of queued (the handler would time out first) and is served the last good listing; a 429 is never retried, so a refusal costs exactly one request. Every read is logged as `reddit upstream read` for audit.
 - HTTP layer: every request has a 3-minute handler deadline; `http.Server` sets `ReadTimeout`/`WriteTimeout`; `ErrorLog` is wired to `logx`; panics are turned into a 500 JSON response by the recovery middleware; every 5xx response is logged with its path, status and error code by an outer middleware, so a failing upstream read leaves a trace even when the error body is generic.
@@ -108,6 +110,7 @@ internal/apple/     Apple Podcasts: iTunes Lookup, publisher RSS, top-shows char
 internal/xiaoyuzhou/ Xiaoyuzhou show page: newest episodes from the public HTML document
 internal/trumpstruth/ Trump's Truth archive: public RSS of one Truth Social account
 internal/threads/   Threads profile page: posts embedded in the public HTML document
+internal/onlyfans/ Anonymous creator post text and interaction counts
 internal/pornhub/   Pornhub model pages: public HTML video cards
 internal/github/    GitHub Atom feeds, trending HTML, Search API new/rising
 internal/letterboxd/ Letterboxd user RSS: reviews, watches and lists

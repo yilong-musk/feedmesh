@@ -1,6 +1,6 @@
 # Supported platforms
 
-**27 platforms and 37 content types** are currently wired up. Each platform below lists the content it supports and the matching endpoints; adding a platform only takes one provider — see the end of this page.
+**28 platforms and 38 content types** are currently wired up. Each platform below lists the content it supports and the matching endpoints; adding a platform only takes one provider — see the end of this page.
 
 | Platform | Content | RSS | JSON |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | <img src="assets/xiaoyuzhou.png" width="20" height="20" align="absmiddle" alt="Xiaoyuzhou"> **Xiaoyuzhou** | Show episodes | `/rss/xiaoyuzhou/{id}` | `/api/v1/xiaoyuzhou?id=` |
 | <img src="assets/trumpstruth.png" width="20" height="20" align="absmiddle" alt="Trump's Truth"> **Trump's Truth** | Latest posts | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="assets/threads.png" width="20" height="20" align="absmiddle" alt="Threads"> **Threads** | User posts | `/rss/threads/{user}` | `/api/v1/threads?user=` |
+| <img src="assets/onlyfans.png" width="20" height="20" align="absmiddle" alt="OnlyFans"> **OnlyFans** | Text posts | `/rss/onlyfans/{user}` | `/api/v1/onlyfans?user=` |
 | <img src="assets/pornhub.png" width="20" height="20" align="absmiddle" alt="Pornhub"> **Pornhub** | Model videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Releases / commits / activity | `/rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}` | `/api/v1/github?feed=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Trending repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
@@ -475,6 +476,19 @@ Official site <https://www.threads.com> · Data source: the public profile page.
 - Parameters: `limit` 1–20, `refresh=1`.
 - Cache: fresh for 10 minutes; the last good list is kept for six hours. One profile is one cache entry, so a smaller `limit` is a slice of that entry.
 - A profile that redirects to the login page returns `USER_NOT_FOUND` (404). A malformed handle returns `BAD_REQUEST` (400). A document with no embedded posts returns `UPSTREAM_UNAVAILABLE` (504), not an empty feed. `429` returns `RATE_LIMITED`.
+
+---
+
+## <img src="assets/onlyfans.png" width="28" height="28" align="absmiddle" alt="OnlyFans"> OnlyFans
+
+| Content | RSS | JSON | Default | Max | Cache |
+|---|---|---|---|---|---|
+| Creator text posts | `/rss/onlyfans/{user}` | `/api/v1/onlyfans?user=` | 20 | 50 | 15 minutes |
+
+- Anonymous, text-only previews from the [OnlyFans](https://onlyfans.com) web client API. Use a handle such as `sports` or `@sports`. No account cookies, subscriptions, media downloads, or archive mirrors.
+- One recent page in publication order, not a full history. Some posts have no preview text. Media is represented by a count when available; a lock notice indicates restricted media, not a downloadable file.
+- This unofficial interface and its [public request rules](https://github.com/rafa-9/dynamic-rules) can change without notice. Empty or invalid pages cannot replace a good feed. See [API](API.md) for error and cache behavior.
+- Content may be adult-oriented. The site's [terms](https://onlyfans.com/terms) restrict automated collection. Use only where authorized.
 
 ---
 
