@@ -50,6 +50,7 @@ Each provider knows only its own upstream; `feed` knows nothing about URLs, requ
 | `douyin:user:<sec_uid>` | 10 minutes old counts as fresh; stored for 6 hours so the last good list survives a browser failure |
 | `tiktok:user:<handle>` | 10 minutes old counts as fresh; stored for 6 hours so the last good list survives a WAF or upstream failure |
 | `bilibili:user:<mid>` | 10 minutes old counts as fresh; stored for 6 hours so the last good list survives a rate-limit window |
+| `artificialanalysis:<source>` | Embedded page dataset, shared across filters and limits. Ranking uses daily snapshots (UTC+8), not the previous request. |
 | `producthunt:<feed>:<category>:<period>` | Full upstream page; 15 minutes fresh, 6 hours last good. Unused fields are empty. |
 | `onlyfans:user:<user>` | 15 minutes fresh; 6 hours for last good; widened on demand up to 50 posts |
 | `pinterest:user:<user>` / `pinterest:board:<user>/<board>` | 10 minutes old counts as fresh; stored for 6 hours so the last good feed survives an upstream failure |
@@ -112,6 +113,7 @@ internal/apple/     Apple Podcasts: iTunes Lookup, publisher RSS, top-shows char
 internal/xiaoyuzhou/ Xiaoyuzhou show page: newest episodes from the public HTML document
 internal/trumpstruth/ Trump's Truth archive: public RSS of one Truth Social account
 internal/threads/   Threads profile page: posts embedded in the public HTML document
+internal/artificialanalysis/ Artificial Analysis public leaderboard pages
 internal/producthunt/ Atom launches and completed leaderboards
 internal/onlyfans/ Anonymous creator post text and interaction counts
 internal/pornhub/   Pornhub model pages: public HTML video cards

@@ -27,6 +27,7 @@
 | <img src="assets/trumpstruth.png" width="20" height="20" align="absmiddle" alt="Trump's Truth"> **Trump's Truth** | Latest posts | `/rss/trumpstruth` | `/api/v1/trumpstruth` |
 | <img src="assets/threads.png" width="20" height="20" align="absmiddle" alt="Threads"> **Threads** | User posts | `/rss/threads/{user}` | `/api/v1/threads?user=` |
 | <img src="assets/onlyfans.png" width="20" height="20" align="absmiddle" alt="OnlyFans"> **OnlyFans** | Text posts | `/rss/onlyfans/{user}` | `/api/v1/onlyfans?user=` |
+| <img src="assets/artificialanalysis.png" width="20" height="20" align="absmiddle" alt="Artificial Analysis"> **Artificial Analysis** | AI leaderboards and daily movement | `/rss/artificialanalysis/{board}` | `/api/v1/artificialanalysis` |
 | <img src="assets/producthunt.png" width="20" height="20" align="absmiddle" alt="Product Hunt"> **Product Hunt** | Launches and completed leaderboards | `/rss/producthunt[/{section}]` | `/api/v1/producthunt` |
 | <img src="assets/pornhub.png" width="20" height="20" align="absmiddle" alt="Pornhub"> **Pornhub** | Model videos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Releases / commits / activity | `/rss/github/{owner}/{repo}/releases`, `/rss/github/{owner}/{repo}/commits[/{ref}]`, `/rss/github/{user}` | `/api/v1/github?feed=` |
@@ -492,6 +493,21 @@ Official site <https://www.threads.com> · Data source: the public profile page.
 - Content may be adult-oriented. The site's [terms](https://onlyfans.com/terms) restrict automated collection. Use only where authorized.
 
 ---
+
+## Artificial Analysis
+
+Uses the public [model leaderboard](https://artificialanalysis.ai/leaderboards/models) and media pages without an account, key or browser. The [website terms](https://artificialanalysis.ai/docs/legal/Terms-of-Use.pdf) restrict automated access. Obtain appropriate permission before polling. Embedded page data can change or cover fewer models than the interactive site.
+
+`/rss/artificialanalysis/{board}` (also `.xml`) and `/api/v1/artificialanalysis?board=intelligence` rank available records rather than reproducing interactive filters. Missing scores are omitted; ties break by model ID. `creator` matches the full creator name, case-insensitively. For language boards, `open_weights=true` includes only open-weight models.
+
+- Language: `intelligence`, `omniscience`, `speed` (output tokens/s), `latency` (first token), `input-price`, `output-price` (USD per million tokens), `context`, `cost-per-task`, `time-per-task`. Price, latency, time and cost rank lowest first.
+- Individual benchmarks (raw scores, not composite indices): `frontiercode-2-0`, `terminalbench-4-1`, `scicode`, `livecodebench`, `aime-2025`, `humanitys-last-exam`, `gpqa-diamond`, `hle-diamond`, `frontierphysics`, `healthbench`, `aa-briefcase`, `artificial-analysis-long-context-reasoning`.
+
+- Media Elo: `text-to-image`, `image-editing`, `text-to-video`, `image-to-video`, `text-to-video-audio`, `image-to-video-audio`, `text-to-speech` (provider voice), `speech-to-speech`, `music-instrumental`, `music-with-vocals`. `speech-to-text` ranks non-streaming hosts by AA WER percentage, lowest first.
+
+Poll at least daily. The first successful request on a new Shanghai calendar day rolls the last successful snapshot from yesterday into the baseline. There is no background polling. Every language board shares one dataset; media datasets are independent. Freshness is six hours or until midnight; failed refreshes may serve a degraded snapshot up to 72 hours old. RSS identity changes daily, not on every refresh.
+
+JSON `extra` includes `board`, `model_id`, `creator`, `slug` when available, `metrics`, `score`, `rank`, `snapshot_date`, `baseline_date` when comparable, `previous_rank`, `rank_change` (positive means up) and `is_new`. A new entry has no previous rank in the full filtered board, not just the requested top N. Without a comparable baseline the previous rank and change are null and `is_new` is false.
 
 ## <img src="assets/producthunt.png" width="28" height="28" align="absmiddle" alt="Product Hunt"> Product Hunt
 

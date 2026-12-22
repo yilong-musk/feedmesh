@@ -300,6 +300,15 @@ curl -s 'http://127.0.0.1:3000/api/v1/onlyfans?user=sports&limit=5'
 - `extra` contains `favorites_count`, per-type `reactions` when available, `media_count` (zero if not reported), and `media_locked` (true when a restriction is reported). A missing preview gets a descriptive title, not invented post text.
 - A bad handle returns `BAD_REQUEST`, a missing profile `USER_NOT_FOUND`, a refusal `UPSTREAM_BLOCKED`, and a rate limit `RATE_LIMITED`. An empty or malformed page returns `UPSTREAM_UNAVAILABLE` without a last good copy. On upstream failure a cached copy up to six hours old is marked degraded.
 
+### `GET /rss/artificialanalysis/{board}`
+
+```sh
+curl -s 'http://127.0.0.1:3000/rss/artificialanalysis/intelligence?limit=10'
+curl -s 'http://127.0.0.1:3000/api/v1/artificialanalysis?board=frontiercode-2-0&creator=OpenAI'
+```
+
+No API key or browser. See [supported boards and licensing](PLATFORMS.md#artificial-analysis). JSON defaults to `intelligence`. `limit` defaults to 20 (max 100); `creator` scopes both days before ranking. Use `open_weights=true` for language boards. `refresh=1` bypasses freshness.
+
 ### `GET /rss/producthunt`, `/rss/producthunt/{category}`, `/rss/producthunt/{yesterday|weekly|monthly|yearly}`
 
 ```sh
@@ -649,6 +658,7 @@ Every `/api/v1/*` feed endpoint (except the two downloader-specific `/timeline` 
 | `GET /api/v1/xiaoyuzhou?id=<id>&limit=N` | `xiaoyuzhou` | `{"id"}` | `video: {"url","mime","duration_ms"}`; `extra: {"duration","views"}` |
 | `GET /api/v1/trumpstruth?limit=N` | `trumpstruth` | — | `extra: {"post_type","removed","original_url"}` |
 | `GET /api/v1/threads?user=<user>&limit=N` | `threads` | `{"user"}` | `extra: {"likes"}` |
+| `GET /api/v1/artificialanalysis?board=&creator=&limit=N` | `artificialanalysis` | `{"board","creator"?,"open_weights"?}` | `extra`: rank, metrics and movement against yesterday when available |
 | `GET /api/v1/producthunt?feed=&category=&limit=N` | `producthunt` | `{"feed","category"?,"period"?}` | `extra`: optional `website` for launches; `rank`, `comments` and either `votes` or `score` for boards |
 | `GET /api/v1/onlyfans?user=<user>&limit=N` | `onlyfans` | `{"user"}` | `extra: {"favorites_count","reactions"?,"media_count","media_locked"}` |
 | `GET /api/v1/pornhub?model=<slug>&limit=N` | `pornhub` | `{"model"}` | `video: {"thumbnail","duration_ms","views"}` |
@@ -761,6 +771,7 @@ A single envelope, the matching HTTP status code, and the `X-Feedmesh-Code` head
 | Apple Podcasts chart | `apple:chart:<country>` | 30 minutes (last good kept for 6 hours) |
 | Xiaoyuzhou show | `xiaoyuzhou:show:<id>` | 30 minutes (last good kept for 6 hours) |
 | Trump's Truth | `trumpstruth:latest` | 10 minutes (last good kept for 6 hours) |
+| Artificial Analysis | `artificialanalysis:<source>` | 6 hours, shared by boards using the same dataset |
 | Product Hunt | `producthunt:<feed>:<category>:<period>` | 15 minutes (same key only, last good kept for 6 hours) |
 | OnlyFans text posts | `onlyfans:user:<user>` | 15 minutes (last good kept for 6 hours) |
 | Threads profile | `threads:user:<user>` | 10 minutes (last good kept for 6 hours) |

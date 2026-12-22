@@ -107,6 +107,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/trumpstruth.xml", s.getOnly(s.handleTrumpTruth))
 	mux.HandleFunc("/rss/threads/{user}", s.getOnly(s.handleThreads))
 	mux.HandleFunc("/rss/onlyfans/{user}", s.getOnly(s.handleOnlyFans))
+	mux.HandleFunc("/rss/artificialanalysis/{board}", s.getOnly(s.handleArtificialAnalysis))
+	mux.HandleFunc("/api/v1/artificialanalysis", s.getOnly(s.handleArtificialAnalysis))
 	mux.HandleFunc("/rss/producthunt", s.getOnly(s.handleProductHunt))
 	mux.HandleFunc("/rss/producthunt.xml", s.getOnly(s.handleProductHunt))
 	mux.HandleFunc("/rss/producthunt/{section}", s.getOnly(s.handleProductHunt))
@@ -232,7 +234,7 @@ func (s *Server) setRSSCache(w http.ResponseWriter, maxAge int) {
 func (s *Server) setRSSCacheFor(w http.ResponseWriter, f *feed.Feed, maxAge int) {
 	if f.Degraded {
 		w.Header().Set("X-Feedmesh-Degraded", "1")
-		maxAge = degradedRSSMaxAge
+		maxAge = min(maxAge, degradedRSSMaxAge)
 	}
 	s.setRSSCache(w, maxAge)
 }

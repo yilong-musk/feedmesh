@@ -11,6 +11,7 @@ import (
 
 	"github.com/yilong-musk/feedmesh/internal/apperr"
 	"github.com/yilong-musk/feedmesh/internal/apple"
+	"github.com/yilong-musk/feedmesh/internal/artificialanalysis"
 	"github.com/yilong-musk/feedmesh/internal/bilibili"
 	"github.com/yilong-musk/feedmesh/internal/cache"
 	"github.com/yilong-musk/feedmesh/internal/cachekey"
@@ -145,6 +146,8 @@ type Clients struct {
 	F1             *f1.Client
 	OnlyFans       *onlyfans.Client
 	ProductHunt    *producthunt.Client
+
+	ArtificialAnalysis *artificialanalysis.Client
 }
 
 type Service struct {
