@@ -14,6 +14,7 @@ Reúne conteúdo de várias plataformas em RSS — autoalojado, um único binár
 |---|---|---|---|
 | <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple&nbsp;Podcasts | Episódios de um programa | `/rss/apple/{id}` | `/api/v1/apple?id=` |
 | <img src="docs/assets/apple.png" width="18" height="18" align="absmiddle" alt="Apple Podcasts">&nbsp;Apple&nbsp;Podcasts | Mais ouvidos | `/rss/apple/top` | `/api/v1/apple?chart=top&country=` |
+| <img src="docs/assets/artificialanalysis.png" width="18" height="18" align="absmiddle" alt="Artificial Analysis">&nbsp;Artificial&nbsp;Analysis | Rankings de IA e variação diária | `/rss/artificialanalysis/{board}` | `/api/v1/artificialanalysis` |
 | <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Vídeos de um criador | `/rss/bilibili/{mid}` | `/api/v1/bilibili?user=` |
 | <img src="docs/assets/douban.png" width="18" height="18" align="absmiddle" alt="Douban">&nbsp;Douban | Críticas / comentários | `/rss/douban/{movie\|book\|music}/{id}` | `/api/v1/douban?kind=&id=&type=` |
 | <img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="Douyin">&nbsp;Douyin | Vídeos de um criador | `/rss/douyin/{sec_uid}` | `/api/v1/douyin?user=` |
@@ -33,7 +34,6 @@ Reúne conteúdo de várias plataformas em RSS — autoalojado, um único binár
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Odds de um evento | `/rss/polymarket/event/{slug}` | `/api/v1/polymarket?feed=event&slug=` |
 | <img src="docs/assets/polymarket.png" width="18" height="18" align="absmiddle" alt="Polymarket">&nbsp;Polymarket | Atividade de uma carteira | `/rss/polymarket/user/{address}` | `/api/v1/polymarket?feed=user&address=` |
 | <img src="docs/assets/pornhub.png" width="18" height="18" align="absmiddle" alt="Pornhub">&nbsp;Pornhub | Vídeos de modelos | `/rss/pornhub/{model}` | `/api/v1/pornhub?model=` |
-| <img src="docs/assets/artificialanalysis.png" width="18" height="18" align="absmiddle" alt="Artificial Analysis">&nbsp;Artificial&nbsp;Analysis | Rankings de IA e variação diária | `/rss/artificialanalysis/{board}` | `/api/v1/artificialanalysis` |
 | <img src="docs/assets/producthunt.png" width="18" height="18" align="absmiddle" alt="Product Hunt">&nbsp;Product&nbsp;Hunt | Novos lançamentos / categorias / classificação de ontem (via Hunted.Space) / classificações semanais, mensais e anuais (apenas oficiais, se disponíveis) | `/rss/producthunt`, `/rss/producthunt/{category}`, `/rss/producthunt/yesterday`, `/rss/producthunt/{weekly\|monthly\|yearly}` | `/api/v1/producthunt` |
 | <img src="docs/assets/reddit.png" width="18" height="18" align="absmiddle" alt="Reddit">&nbsp;Reddit | Lista de um subreddit | `/rss/reddit/{sub}` | `/api/v1/reddit?sub=` |
 | <img src="docs/assets/rottentomatoes.png" width="18" height="18" align="absmiddle" alt="Rotten Tomatoes">&nbsp;Rotten&nbsp;Tomatoes | Alterações de pontuação | `/rss/rottentomatoes/{movie\|tv}/{slug}` | `/api/v1/rottentomatoes?type=&slug=` |
