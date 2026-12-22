@@ -24,6 +24,7 @@ import (
 
 	"github.com/yilong-musk/feedmesh/internal/apperr"
 	"github.com/yilong-musk/feedmesh/internal/apple"
+	"github.com/yilong-musk/feedmesh/internal/artificialanalysis"
 	"github.com/yilong-musk/feedmesh/internal/bilibili"
 	"github.com/yilong-musk/feedmesh/internal/cache"
 	"github.com/yilong-musk/feedmesh/internal/cachekey"
@@ -462,7 +463,8 @@ func newService(o *options, logger *logx.Logger) (*feed.Service, *cache.Cache, *
 	db := douban.New(douban.Config{Timeout: to.Douban})
 	st := steam.New(steam.Config{Timeout: to.Steam})
 	f1c := f1.New(f1.Config{Timeout: to.F1, UserAgent: fmt.Sprintf("feedmesh/%s (+https://github.com/yilong-musk/feedmesh)", version)})
-	svc := feed.NewService(feed.Clients{Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb, Metacritic: mc, RottenTomatoes: rt, IMDb: im, Douban: db, Steam: st, F1: f1c, OnlyFans: onlyfans.New(onlyfans.Config{Timeout: to.OnlyFans}), ProductHunt: producthunt.New(producthunt.Config{Timeout: to.ProductHunt})}, c, logger, feed.DefaultTTLs())
+	aa := artificialanalysis.New(artificialanalysis.Config{Timeout: to.ArtificialAnalysis})
+	svc := feed.NewService(feed.Clients{ArtificialAnalysis: aa, Weibo: client, Sspai: sp, V2ex: vx, X: xn, Smzdm: sz, Youtube: yt, Reddit: rd, Douyin: dy, TikTok: tk, Bilibili: bl, Telegram: tg, LinuxDo: ld, Pinterest: pt, Polymarket: pm, Apple: ap, Xiaoyuzhou: xy, TrumpTruth: tt, Threads: th, Pornhub: ph, GitHub: gh, Letterboxd: lb, Metacritic: mc, RottenTomatoes: rt, IMDb: im, Douban: db, Steam: st, F1: f1c, OnlyFans: onlyfans.New(onlyfans.Config{Timeout: to.OnlyFans}), ProductHunt: producthunt.New(producthunt.Config{Timeout: to.ProductHunt})}, c, logger, feed.DefaultTTLs())
 	return svc, c, client, breaker, nil
 }
 
@@ -506,30 +508,31 @@ func providerTimeouts(o *options) providerTimeoutSet {
 		Telegram: pick(defaultTelegramTimeout, 0, 0),
 		// A LINUX DO call may walk three RSS pages through a five-second
 		// global slot.
-		LinuxDo:        pick(defaultLinuxDoTimeout, 20*time.Second, 0),
-		Pinterest:      pick(defaultPinterestTimeout, 0, 0),
-		Polymarket:     pick(defaultPolymarketTimeout, 0, 0),
-		Apple:          pick(defaultAppleTimeout, 0, 0),
-		Xiaoyuzhou:     pick(defaultXiaoyuzhouTimeout, 0, 0),
-		TrumpTruth:     pick(defaultTrumpTruthTimeout, 0, 0),
-		Threads:        pick(defaultThreadsTimeout, 0, 0),
-		Pornhub:        pick(defaultPornhubTimeout, 0, 0),
-		GitHub:         pick(defaultGitHubTimeout, 0, 0),
-		Letterboxd:     pick(defaultLetterboxdTimeout, 0, 0),
-		Metacritic:     pick(defaultMetacriticTimeout, 0, 0),
-		RottenTomatoes: pick(defaultRottenTomatoesTimeout, 0, 0),
-		IMDb:           pick(defaultIMDbTimeout, 0, 0),
-		Douban:         pick(defaultDoubanTimeout, 0, 0),
-		Steam:          pick(defaultSteamTimeout, 0, 0),
-		F1:             pick(defaultF1Timeout, 0, 0),
-		OnlyFans:       pick(defaultOnlyFansTimeout, 0, 0),
-		ProductHunt:    pick(defaultProductHuntTimeout, 0, 0),
+		LinuxDo:            pick(defaultLinuxDoTimeout, 20*time.Second, 0),
+		Pinterest:          pick(defaultPinterestTimeout, 0, 0),
+		Polymarket:         pick(defaultPolymarketTimeout, 0, 0),
+		Apple:              pick(defaultAppleTimeout, 0, 0),
+		Xiaoyuzhou:         pick(defaultXiaoyuzhouTimeout, 0, 0),
+		TrumpTruth:         pick(defaultTrumpTruthTimeout, 0, 0),
+		Threads:            pick(defaultThreadsTimeout, 0, 0),
+		Pornhub:            pick(defaultPornhubTimeout, 0, 0),
+		GitHub:             pick(defaultGitHubTimeout, 0, 0),
+		Letterboxd:         pick(defaultLetterboxdTimeout, 0, 0),
+		Metacritic:         pick(defaultMetacriticTimeout, 0, 0),
+		RottenTomatoes:     pick(defaultRottenTomatoesTimeout, 0, 0),
+		IMDb:               pick(defaultIMDbTimeout, 0, 0),
+		Douban:             pick(defaultDoubanTimeout, 0, 0),
+		Steam:              pick(defaultSteamTimeout, 0, 0),
+		F1:                 pick(defaultF1Timeout, 0, 0),
+		OnlyFans:           pick(defaultOnlyFansTimeout, 0, 0),
+		ArtificialAnalysis: pick(30*time.Second, 0, 0),
+		ProductHunt:        pick(defaultProductHuntTimeout, 0, 0),
 	}
 }
 
 // providerTimeoutSet is the resolved request timeout of every provider.
 type providerTimeoutSet struct {
-	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd, Metacritic, RottenTomatoes, IMDb, Douban, Steam, F1, OnlyFans, ProductHunt time.Duration
+	Sspai, V2ex, X, Smzdm, YouTube, Reddit, Douyin, TikTok, Bilibili, Telegram, LinuxDo, Pinterest, Polymarket, Apple, Xiaoyuzhou, TrumpTruth, Threads, Pornhub, GitHub, Letterboxd, Metacritic, RottenTomatoes, IMDb, Douban, Steam, F1, OnlyFans, ProductHunt, ArtificialAnalysis time.Duration
 }
 
 func exitCodeFor(code string) int {

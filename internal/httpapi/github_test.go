@@ -70,8 +70,8 @@ const githubTrendingHTML = `<!DOCTYPE html><html><body>
 </body></html>`
 
 const githubSearchJSON = `{"total_count":2,"incomplete_results":false,"items":[
-{"full_name":"alpha/one","description":"First project","language":"Go","stargazers_count":1000,"forks_count":50,"archived":false,"disabled":false,"created_at":"2026-11-01T00:00:00Z","pushed_at":"2026-12-08T00:00:00Z","html_url":"https://github.com/alpha/one"},
-{"full_name":"gamma/three","description":"Steady project","language":"Rust","stargazers_count":900,"forks_count":30,"archived":false,"disabled":false,"created_at":"2026-11-01T00:00:00Z","pushed_at":"2026-12-08T00:00:00Z","html_url":"https://github.com/gamma/three"}
+{"full_name":"alpha/one","description":"First project","language":"Go","stargazers_count":1000,"forks_count":50,"archived":false,"disabled":false,"created_at":"{created}","pushed_at":"{pushed}","html_url":"https://github.com/alpha/one"},
+{"full_name":"gamma/three","description":"Steady project","language":"Rust","stargazers_count":900,"forks_count":30,"archived":false,"disabled":false,"created_at":"{created}","pushed_at":"{pushed}","html_url":"https://github.com/gamma/three"}
 ]}`
 
 // newGitHubServer builds a handler whose GitHub client reads a local fake.
@@ -88,7 +88,9 @@ func newGitHubServer(t *testing.T) http.Handler {
 		case "/trending", "/trending/go":
 			_, _ = w.Write([]byte(githubTrendingHTML))
 		case "/search/repositories":
-			_, _ = w.Write([]byte(githubSearchJSON))
+			now := time.Now().UTC()
+			data := strings.NewReplacer("{created}", now.AddDate(0, 0, -30).Format(time.RFC3339), "{pushed}", now.AddDate(0, 0, -1).Format(time.RFC3339)).Replace(githubSearchJSON)
+			_, _ = w.Write([]byte(data))
 		default:
 			http.NotFound(w, r)
 		}
