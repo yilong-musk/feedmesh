@@ -33,14 +33,20 @@ func LetterboxdTTL() time.Duration { return letterboxdTTL }
 // letterboxdExtra is the provider-specific item metadata published under
 // item.extra. Kind tells reviews, watches and lists apart.
 type letterboxdExtra struct {
-	Kind        string  `json:"kind"`
-	FilmTitle   string  `json:"film_title,omitempty"`
-	FilmYear    int     `json:"film_year,omitempty"`
-	Rating      float64 `json:"rating,omitempty"`
-	Liked       bool    `json:"liked,omitempty"`
-	Rewatch     bool    `json:"rewatch,omitempty"`
-	WatchedDate string  `json:"watched_date,omitempty"`
-	MovieID     string  `json:"movie_id,omitempty"`
+	FilmSlug        string  `json:"film_slug,omitempty"`
+	CommunityRating float64 `json:"community_rating,omitempty"`
+	RatingCount     int     `json:"rating_count,omitempty"`
+	ReviewCount     *int    `json:"review_count,omitempty"`
+	BestRating      int     `json:"best_rating,omitempty"`
+	CommunityStale  bool    `json:"community_stale,omitempty"`
+	Kind            string  `json:"kind"`
+	FilmTitle       string  `json:"film_title,omitempty"`
+	FilmYear        int     `json:"film_year,omitempty"`
+	Rating          float64 `json:"rating,omitempty"`
+	Liked           bool    `json:"liked,omitempty"`
+	Rewatch         bool    `json:"rewatch,omitempty"`
+	WatchedDate     string  `json:"watched_date,omitempty"`
+	MovieID         string  `json:"movie_id,omitempty"`
 }
 
 // imgSrc matches the first image tag of a review body. The sanitizer already
@@ -95,7 +101,54 @@ func (s *Service) GetLetterboxd(ctx context.Context, user, filter string, limit 
 	if err != nil {
 		return nil, letterboxdError(err, handle)
 	}
-	return letterboxdFeed(res, kind, limit, cached, degraded), nil
+	out := letterboxdFeed(res, kind, limit, cached, degraded)
+	s.addCommunityScores(ctx, out)
+	return out, nil
+}
+
+// Only look up visible films. Member refresh never forces a fan-out of
+// fresh film reads. A slow or unavailable score must not hide the diary.
+func (s *Service) addCommunityScores(ctx context.Context, out *Feed) {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	seen := make(map[string]*Feed)
+	for i := range out.Items {
+		it := &out.Items[i]
+		x, ok := it.Extra.(letterboxdExtra)
+		if !ok || x.Kind == "list" {
+			continue
+		}
+		slug := letterboxd.FilmSlug(it.URL)
+		if slug == "" {
+			continue
+		}
+		x.FilmSlug = slug
+		it.Extra = x
+		film, found := seen[slug]
+		if !found && ctx.Err() == nil {
+			film, _ = s.GetLetterboxdFilm(ctx, slug, 1, false)
+			seen[slug] = film
+		}
+		if film == nil || len(film.Items) == 0 {
+			continue
+		}
+		score, ok := film.Items[0].Extra.(LetterboxdFilmExtra)
+		if !ok || score.CommunityRating <= 0 {
+			continue
+		}
+		x.CommunityRating = score.CommunityRating
+		x.RatingCount = score.RatingCount
+		x.ReviewCount = &score.ReviewCount
+		x.BestRating = score.BestRating
+		x.CommunityStale = film.Degraded
+		it.Extra = x
+		line := fmt.Sprintf("Community: %.2f/5 (%d ratings, %d reviews)", x.CommunityRating, x.RatingCount, score.ReviewCount)
+		if x.CommunityStale {
+			line += " [stale]"
+		}
+		it.HTML += "<p>" + line + "</p>"
+		it.Text = strings.TrimSpace(it.Text + "\n" + line)
+	}
 }
 
 // letterboxdFeed maps one member read onto the unified feed model. Entries keep

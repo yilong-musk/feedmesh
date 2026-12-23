@@ -61,6 +61,7 @@ Each provider knows only its own upstream; `feed` knows nothing about URLs, requ
 | `github:trending:<period>@<language>` | 30 minutes old counts as fresh; stored for 6 hours |
 | `github:new`, `github:rising` | 30 minutes old counts as fresh; stored for 6 hours |
 | `letterboxd:feed:<user>` | 10 minutes old counts as fresh; stored for 6 hours |
+| `letterboxd:film:<slug>` | 6 hours fresh, 7 days last-good; one atomic snapshot and up to 50 changes shared with member reads |
 | `metacritic:<type>:<slug>:<reviews>` | 30 minutes old counts as fresh; stored for 6 hours |
 | `rottentomatoes:snapshot:<kind>:<slug>`, `rottentomatoes:events:<kind>:<slug>` | 30 minutes between score checks; events kept for 7 days |
 | `imdb:snapshot:<tconst>`, `imdb:events:<tconst>` | 6 hours between checks; events kept for 7 days; dataset cached for 24 hours |
@@ -118,7 +119,7 @@ internal/producthunt/ Atom launches and completed leaderboards
 internal/onlyfans/ Anonymous creator post text and interaction counts
 internal/pornhub/   Pornhub model pages: public HTML video cards
 internal/github/    GitHub Atom feeds, trending HTML, Search API new/rising
-internal/letterboxd/ Letterboxd user RSS: reviews, watches and lists
+internal/letterboxd/ Letterboxd member RSS and film JSON-LD community ratings
 internal/metacritic/ Metacritic backend API: critic and user reviews
 internal/rottentomatoes/ Rotten Tomatoes score pages: baseline + change events
 internal/imdb/      IMDb ratings dataset + suggestion search: rating changes

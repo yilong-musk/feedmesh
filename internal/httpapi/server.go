@@ -129,6 +129,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/rss/github/rising.xml", s.getOnly(s.handleGitHubRising))
 	mux.HandleFunc("/rss/github/{user}", s.getOnly(s.handleGitHubActivity))
 	mux.HandleFunc("/rss/letterboxd/{user}", s.getOnly(s.handleLetterboxd))
+	mux.HandleFunc("/rss/letterboxd/film/{slug}", s.getOnly(s.handleLetterboxdFilm))
 	mux.HandleFunc("/rss/metacritic/{type}/{slug}", s.getOnly(s.handleMetacritic))
 	mux.HandleFunc("/rss/metacritic/{type}/{slug}/{reviews}", s.getOnly(s.handleMetacritic))
 	mux.HandleFunc("/rss/rottentomatoes/{type}/{slug}", s.getOnly(s.handleRottenTomatoes))
@@ -1148,8 +1149,25 @@ func (s *Server) handleLetterboxd(w http.ResponseWriter, r *http.Request) {
 	s.serveFeed(w, r, f, err, int(feed.LetterboxdTTL().Seconds()))
 }
 
+func (s *Server) handleLetterboxdFilm(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimSuffix(r.PathValue("slug"), ".xml")
+	f, err := s.cfg.Service.GetLetterboxdFilm(r.Context(), slug, limitParam(r, 20, 50), refreshParam(r))
+	s.serveFeed(w, r, f, err, 6*60*60)
+}
+
 // handleAPILetterboxd returns the same feed as JSON.
 func (s *Server) handleAPILetterboxd(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if q.Has("film") {
+		if q.Has("user") || q.Has("filter") || len(q["film"]) != 1 {
+			s.serveJSON(w, "letterboxd", nil, apperr.New(apperr.CodeBadRequest, 0, "specify one film without user or filter"), nil)
+			return
+		}
+		slug := q.Get("film")
+		f, err := s.cfg.Service.GetLetterboxdFilm(r.Context(), slug, limitParam(r, 20, 50), refreshParam(r))
+		s.serveJSON(w, "letterboxd", f, err, map[string]any{"film": slug})
+		return
+	}
 	user := strings.TrimSpace(r.URL.Query().Get("user"))
 	filter := strings.TrimSpace(r.URL.Query().Get("filter"))
 	limit := limitParam(r, feed.DefaultLetterboxdLimit, feed.MaxLetterboxdLimit)
