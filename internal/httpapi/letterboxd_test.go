@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -61,9 +62,18 @@ const letterboxdFeed = `<?xml version='1.0' encoding='utf-8'?>
 </rss>`
 
 func newLetterboxdServer(t *testing.T) http.Handler {
+	return letterboxdServerWithHits(t, new(atomic.Int32))
+}
+
+func letterboxdServerWithHits(t *testing.T, hits *atomic.Int32) http.Handler {
 	t.Helper()
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/film/") {
+			hits.Add(1)
+		}
 		switch r.URL.Path {
+		case "/film/dune-part-three/":
+			_, _ = w.Write([]byte(`<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"Movie","name":"Dune: Part Three","url":"https://letterboxd.com/film/dune-part-three/","datePublished":"2026-12-18","aggregateRating":{"@type":"AggregateRating","bestRating":5,"ratingValue":4.12,"ratingCount":12345,"reviewCount":234}}</script></head></html>`))
 		case "/acme/rss/":
 			_, _ = w.Write([]byte(letterboxdFeed))
 		default:
@@ -86,6 +96,55 @@ func newLetterboxdServer(t *testing.T) http.Handler {
 		Log:     logx.Discard(),
 	})
 	return api.Handler()
+}
+
+func TestLetterboxdEnrichmentBudget(t *testing.T) {
+	var hits atomic.Int32
+	h := letterboxdServerWithHits(t, &hits)
+	for _, tc := range []struct {
+		query string
+		want  int32
+	}{
+		{"filter=list", 0}, {"limit=1", 1}, {"filter=review&refresh=1", 1}, {"filter=watch", 2},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/letterboxd?user=acme&"+tc.query, nil))
+		if w.Code != 200 || hits.Load() != tc.want {
+			t.Fatalf("%s: status %d, film reads %d, want %d", tc.query, w.Code, hits.Load(), tc.want)
+		}
+		if tc.query == "filter=watch" && (!strings.Contains(w.Body.String(), "Nosferatu") || strings.Contains(w.Body.String(), `"community_rating"`)) {
+			t.Fatal("unavailable film should retain the original watch without a score")
+		}
+	}
+}
+
+func TestLetterboxdCommunity(t *testing.T) {
+	h := newLetterboxdServer(t)
+	for _, tc := range []struct {
+		path string
+		code int
+		want []string
+	}{
+		{"/api/v1/letterboxd?user=acme&filter=review", 200, []string{`"rating":2.5`, `"community_rating":4.12`, `"rating_count":12345`, `"review_count":234`}},
+		{"/api/v1/letterboxd?film=dune-part-three", 200, []string{`"cached":true`, `"community_rating":4.12`, `"film":"dune-part-three"`}},
+		{"/rss/letterboxd/film/dune-part-three.xml", 200, []string{"4.12", "<item>"}},
+		{"/rss/letterboxd/acme", 200, []string{"Community: 4.12/5", "★★½", "Nosferatu"}},
+		{"/api/v1/letterboxd?film=..%2Fx", 400, nil},
+		{"/api/v1/letterboxd?film=x&user=acme", 400, nil},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if w.Code != tc.code {
+				t.Fatalf("status %d: %s", w.Code, w.Body.String())
+			}
+			for _, part := range tc.want {
+				if !strings.Contains(w.Body.String(), part) {
+					t.Errorf("missing %s", part)
+				}
+			}
+		})
+	}
 }
 
 func TestLetterboxdRSSRoutes(t *testing.T) {

@@ -372,8 +372,17 @@ curl -s 'http://127.0.0.1:3000/api/v1/letterboxd?user=davidehrlich&filter=list'
 - Cached for 10 minutes, `Cache-Control: max-age=600`; the last good result is kept for six hours and served with `X-Feedmesh-Degraded: 1` when the upstream read fails.
 - `link`/`guid` is the member's page for the entry. `title` is the film and year with the score (`Dune: Part Three (2026) — ★★½`) or the list name. `extra.kind` is `review`, `watch` or `list`; `extra.film_title`, `extra.film_year`, `extra.rating` (half stars), `extra.liked`, `extra.rewatch`, `extra.watched_date` and `extra.movie_id` carry the diary metadata; a list has none of them.
 - The review body carries the poster as its first image; a bare watch has no text but still carries the poster.
-- Only `/{user}/rss/` is reachable anonymously: the profile pages and the diary, watchlist, films, lists and reviews feed variants answer with a Cloudflare challenge (403), so the provider never parses HTML.
+- Reviews and watches automatically include `extra.film_slug` when identifiable. `extra.rating` stays personal; `extra.community_rating` (out of `best_rating` = 5), `rating_count` and `review_count` are the site's weighted score, rating count and review count. Missing community data is omitted, never substituted with the member score. Stale scores carry `community_stale: true`. The member refresh flag does not force per-film refreshes. Only returned entries are enriched, with an eight-second budget for the entire page.
 - A missing member returns `USER_NOT_FOUND` (404); a malformed handle returns `BAD_REQUEST` (400); a `403` returns `UPSTREAM_BLOCKED`; a `429` returns `RATE_LIMITED`.
+
+### `GET /rss/letterboxd/film/{slug}`
+
+```sh
+curl -s 'http://127.0.0.1:3000/api/v1/letterboxd?film=parasite-2019&limit=1'
+curl -s 'http://127.0.0.1:3000/rss/letterboxd/film/parasite-2019'
+```
+
+Use the film URL slug, not a member name or TMDB ID. Do not combine `film` with `user` or `filter`. The newest item carries the current snapshot in `extra` (`film_title`, `film_year`, `community_rating`, `best_rating`, `rating_count`, `review_count` when available). First read establishes a baseline. Score or count changes create new entries on subsequent reads, not via a background poller. Keep up to 50 entries for seven days; default `limit=20`. Film reads share a six-hour cache with member streams; `refresh=1` requests a fresh film check. See [source restrictions](PLATFORMS.md#letterboxd).
 
 ### `GET /rss/metacritic/{movie|game|show}/{slug}[/{critic|user}]`
 

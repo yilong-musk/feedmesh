@@ -15,7 +15,7 @@
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | Trending repositories | `/rss/github/trending`, `/rss/github/trending/{period}` | `/api/v1/github?feed=trending&period=&language=` |
 | <img src="assets/github.png" width="20" height="20" align="absmiddle" alt="GitHub"> **GitHub** | New / rising repositories | `/rss/github/new`, `/rss/github/rising` | `/api/v1/github?feed=new\|rising` |
 | <img src="assets/imdb.png" width="20" height="20" align="absmiddle" alt="IMDb"> **IMDb** | Rating changes | `/rss/imdb/{tconst}`, `/rss/imdb/search/{query}` | `/api/v1/imdb?tconst=&q=` |
-| <img src="assets/letterboxd.png" width="20" height="20" align="absmiddle" alt="Letterboxd"> **Letterboxd** | Reviews / watches / lists | `/rss/letterboxd/{user}` | `/api/v1/letterboxd?user=&filter=` |
+| <img src="assets/letterboxd.png" width="20" height="20" align="absmiddle" alt="Letterboxd"> **Letterboxd** | Reviews / watches / lists / community scores | `/rss/letterboxd/{user}`, `/rss/letterboxd/film/{slug}` | `/api/v1/letterboxd?user=&filter=`, `?film=` |
 | <img src="assets/linuxdo.png" width="20" height="20" align="absmiddle" alt="LINUX DO"> **LINUX DO** | Forum topics | `/rss/linuxdo`<br>`/rss/linuxdo/top`<br>`/rss/linuxdo/hot`<br>`/rss/linuxdo/c/{slug}/{id}`<br>`/rss/linuxdo/tag/{tag}` | `/api/v1/linuxdo?feed=` |
 | <img src="assets/metacritic.png" width="20" height="20" align="absmiddle" alt="Metacritic"> **Metacritic** | Title reviews | `/rss/metacritic/{movie\|game\|show}/{slug}` | `/api/v1/metacritic?type=&slug=&reviews=` |
 | <img src="assets/onlyfans.png" width="20" height="20" align="absmiddle" alt="OnlyFans"> **OnlyFans** | Text posts | `/rss/onlyfans/{user}` | `/api/v1/onlyfans?user=` |
@@ -230,17 +230,18 @@ Official site <https://www.imdb.com> · Data source: the official daily ratings 
 
 ## <img src="assets/letterboxd.png" width="28" height="28" align="absmiddle" alt="Letterboxd"> Letterboxd
 
-Official site <https://letterboxd.com> · Data source: the public member RSS feed (`/{user}/rss/`). No account, cookie, token or browser.
+Official site <https://letterboxd.com> · Data sources: the public member RSS feed (`/{user}/rss/`) and film page JSON-LD. No account, cookie, token or browser.
 
 | Content | RSS | JSON | Default | Max | Cache |
 |---|---|---|---|---|---|
 | Member stream | `/rss/letterboxd/{user}`, `.xml` | `/api/v1/letterboxd?user=` | 20 | 100 | 10 minutes |
+| Community rating changes | `/rss/letterboxd/film/{slug}` | `/api/v1/letterboxd?film=` | 20 | 50 | 6 hours |
 
 - One page per member and no pagination: at most 100 entries, covering the member's whole history when it is shorter.
 - The stream mixes reviews, watches and lists; `?filter=review|watch|list` narrows it locally because the upstream cannot filter. A filtered page can carry fewer than `limit` entries.
 - `extra.kind` is `review`, `watch` or `list`; `extra.film_title`, `film_year`, `rating` (half stars), `liked`, `rewatch`, `watched_date` and `movie_id` carry the rest. List entries have no film fields.
-- Only `/{user}/rss/` is reachable anonymously. The profile pages and the diary, watchlist, films, lists and reviews feed variants answer with a Cloudflare challenge (403), so the provider never parses HTML and cannot read a list's films or a film's cast.
-- `robots.txt` does not disallow `/rss/` for generic agents; it denies AI-training crawlers by name.
+- Film reads use the public Movie `aggregateRating`, not an average of diary entries. Member streams automatically enrich visible reviews and watches from the shared film cache. A blocked or unavailable film does not prevent diary delivery.
+- [Letterboxd terms](https://letterboxd.com/legal/terms-of-use/) restrict automated extraction and redistribution. Use these routes only where authorized. Anonymous access does not grant permission. Do not bypass challenges or rate limits.
 - Parameters: `limit` 1–100, `refresh=1`.
 - A missing member returns `USER_NOT_FOUND`; a malformed handle returns `BAD_REQUEST`; a 403 returns `UPSTREAM_BLOCKED`; a `429` returns `RATE_LIMITED`.
 

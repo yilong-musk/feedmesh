@@ -1,13 +1,8 @@
-// Package letterboxd reads one member's public Letterboxd RSS feed.
-//
-// Letterboxd exposes exactly one anonymous endpoint: /{user}/rss/. The member
-// pages and the narrower feed variants (diary, watchlist, films, lists,
-// reviews) answer with a Cloudflare challenge, so this client never parses
-// HTML: every field comes from the RSS document. One page carries at most 100
-// entries and the feed has no pagination.
+// Package letterboxd reads public member feeds and film metadata.
 package letterboxd
 
 import (
+	"bytes"
 	"context"
 	"encoding/xml"
 	"errors"
@@ -38,15 +33,15 @@ const userAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, li
 
 // Provider errors.
 var (
-	// ErrInvalidUser reports a username that is not a Letterboxd handle.
+	// ErrInvalidUser reports an invalid member handle or film slug.
 	ErrInvalidUser = errors.New("letterboxd: invalid user")
-	// ErrUserNotFound reports a 404 from the profile feed.
+	// ErrUserNotFound reports a 404 from a member feed or film page.
 	ErrUserNotFound = errors.New("letterboxd: user not found")
 	// ErrBlocked reports a Cloudflare challenge instead of the feed.
 	ErrBlocked = errors.New("letterboxd: blocked by cloudflare")
 	// ErrRateLimited reports a 429 from the upstream.
 	ErrRateLimited = errors.New("letterboxd: rate limited")
-	// ErrBadFeed reports a document that is not the expected RSS feed.
+	// ErrBadFeed reports a document that is not the expected feed or film page.
 	ErrBadFeed = errors.New("letterboxd: unexpected feed")
 	// ErrUpstream reports a 5xx or a transport failure.
 	ErrUpstream = errors.New("letterboxd: upstream error")
@@ -60,10 +55,15 @@ type Config struct {
 	Timeout time.Duration
 }
 
-// Client reads public Letterboxd feeds.
+// Client reads public Letterboxd feeds and film pages.
 type Client struct {
 	baseURL string
 	http    *http.Client
+	gate    chan struct{}
+	// A film-page challenge need not block member RSS. Rate limits apply site-wide.
+	filmBlockedUntil time.Time
+	blockedUntil     time.Time
+	blockErr         error
 }
 
 // New builds a client. A nil-safe zero Config uses the public origin.
@@ -74,7 +74,8 @@ func New(cfg Config) *Client {
 	}
 	return &Client{
 		baseURL: base,
-		http:    &http.Client{Timeout: cfg.Timeout},
+		gate:    make(chan struct{}, 1),
+		http:    &http.Client{Timeout: cfg.Timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 	}
 }
 
@@ -98,7 +99,7 @@ type Entry struct {
 	Rewatch bool
 	// WatchedDate is the diary date; zero for lists.
 	WatchedDate time.Time
-	// MovieID is Letterboxd's internal film id.
+	// MovieID is the TMDB movie ID.
 	MovieID string
 	// DescriptionHTML is the review body, or the list description, as served.
 	DescriptionHTML string
@@ -152,37 +153,9 @@ func (c *Client) Feed(ctx context.Context, user string, limit int) (*Result, err
 	if limit <= 0 || limit > MaxLimit {
 		limit = MaxLimit
 	}
-	url := c.baseURL + "/" + handle + "/rss/"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	body, err := c.get(ctx, "/"+handle+"/rss/", "application/rss+xml, application/xml;q=0.9, */*;q=0.8")
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
-	}
-	req.Header.Set("User-Agent", userAgent)
-	req.Header.Set("Accept", "application/rss+xml, application/xml;q=0.9, */*;q=0.8")
-	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
-	}
-	defer resp.Body.Close()
-
-	switch {
-	case resp.StatusCode == http.StatusNotFound:
-		return nil, ErrUserNotFound
-	case resp.StatusCode == http.StatusTooManyRequests:
-		return nil, ErrRateLimited
-	case resp.StatusCode == http.StatusForbidden:
-		return nil, ErrBlocked
-	case resp.StatusCode >= 500:
-		return nil, fmt.Errorf("%w: status %d", ErrUpstream, resp.StatusCode)
-	case resp.StatusCode != http.StatusOK:
-		return nil, fmt.Errorf("%w: status %d", ErrUpstream, resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUpstream, err)
+		return nil, err
 	}
 	res, err := parseFeed(handle, body)
 	if err != nil {
@@ -193,6 +166,69 @@ func (c *Client) Feed(ctx context.Context, user string, limit int) (*Result, err
 		res.Entries = res.Entries[:limit]
 	}
 	return res, nil
+}
+
+func (c *Client) get(ctx context.Context, path, accept string) ([]byte, error) {
+	select {
+	case c.gate <- struct{}{}:
+		defer func() { <-c.gate }()
+	case <-ctx.Done():
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, ctx.Err())
+	}
+	if accept == "text/html" && time.Now().Before(c.filmBlockedUntil) {
+		return nil, ErrBlocked
+	}
+	if time.Now().Before(c.blockedUntil) {
+		return nil, c.blockErr
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, err)
+	}
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Accept", accept)
+	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, err)
+	}
+	defer resp.Body.Close()
+	switch resp.StatusCode {
+	case http.StatusNotFound:
+		return nil, ErrUserNotFound
+	case http.StatusForbidden:
+		return nil, c.block(accept, ErrBlocked)
+	case http.StatusTooManyRequests:
+		return nil, c.block(accept, ErrRateLimited)
+	case http.StatusOK:
+		if strings.EqualFold(resp.Header.Get("Cf-Mitigated"), "challenge") {
+			return nil, c.block(accept, ErrBlocked)
+		}
+	default:
+		return nil, fmt.Errorf("%w: status %d", ErrUpstream, resp.StatusCode)
+	}
+	const maxBody = 4 << 20
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUpstream, err)
+	}
+	if len(body) > maxBody {
+		return nil, ErrBadFeed
+	}
+	if bytes.Contains(body, []byte("<title>Just a moment...</title>")) || bytes.Contains(body, []byte("window._cf_chl_opt")) {
+		return nil, c.block(accept, ErrBlocked)
+	}
+	return body, nil
+}
+
+func (c *Client) block(accept string, err error) error {
+	until := time.Now().Add(time.Minute)
+	if err == ErrBlocked && accept == "text/html" {
+		c.filmBlockedUntil = until
+	} else {
+		c.blockedUntil, c.blockErr = until, err
+	}
+	return err
 }
 
 // rssDoc is the subset of the Letterboxd document this client reads. The
